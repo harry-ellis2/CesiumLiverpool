@@ -1,2 +1,4 @@
 resources/*
 node_modules/
+.env
+tools/.smoke*.png
