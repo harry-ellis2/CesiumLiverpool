@@ -881,6 +881,23 @@ export default {
       return null;
     }
 
+    /**
+     * Query string for a dataset request. Polygons and lines are fetched for the
+     * whole Liverpool area; points only within POINT_RADIUS_M of the view centre,
+     * because some point sets (e.g. core_addresses) are tens of MB city-wide.
+     * Toggle the layer off and on to reload around a new view.
+     */
+    const POINT_RADIUS_M = 2000;
+    function metaQuery(kind) {
+      if (kind !== 'point') return 'area_key=Liverpool';
+      const canvas = scene.canvas;
+      const centre = scene.camera.pickEllipsoid(new Cesium.Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2));
+      const c = centre ? Cesium.Cartographic.fromCartesian(centre) : scene.camera.positionCartographic;
+      const lon = Cesium.Math.toDegrees(c.longitude).toFixed(5);
+      const lat = Cesium.Math.toDegrees(c.latitude).toFixed(5);
+      return `lon=${lon}&lat=${lat}&radius=${POINT_RADIUS_M}`;
+    }
+
     async function metaFetch(path) {
       if (settings.get('data.demo')) return demoResponse(path);
       return getJson(META_API + path);
@@ -1086,7 +1103,7 @@ export default {
         layer.loading = true;
         ui.status(`Loading ${layer.def.name}…`);
         try {
-          const json = await metaFetch(`${encodeURIComponent(layer.def.name)}/${kind}/?area_key=Liverpool`);
+          const json = await metaFetch(`${encodeURIComponent(layer.def.name)}/${kind}/?${metaQuery(kind)}`);
           const results = Array.isArray(json) ? json : json?.results;
           if (!Array.isArray(results)) throw new Error('unexpected response (no results array)');
           layer.features = results;
@@ -1124,10 +1141,19 @@ export default {
       }
       let index;
       try {
-        const json = await metaFetch('index/');
-        index = (Array.isArray(json) ? json : json?.data || json?.results || []).filter(
-          (d) => d && d.name && d.privacy !== 'Private' && metaKind(d.geojson_type),
-        );
+        // The deployed API serves /index (no trailing slash) and returns
+        // { results: [{ collection_name, geojson_geometry_type, privacy, ... }] };
+        // the older city-data-framework FastAPI served /index/ with
+        // { data: [{ name, geojson_type, ... }] }. Accept both.
+        let json;
+        try {
+          json = await metaFetch('index');
+        } catch {
+          json = await metaFetch('index/');
+        }
+        index = (Array.isArray(json) ? json : json?.data || json?.results || [])
+          .map((d) => d && { ...d, name: d.name ?? d.collection_name, geojson_type: d.geojson_type ?? d.geojson_geometry_type })
+          .filter((d) => d && d.name && String(d.privacy || '').toLowerCase() !== 'private' && metaKind(d.geojson_type));
       } catch (err) {
         console.warn('[datasets] MetaLiverpool index failed', err);
         metaBox.append(ui.el('div', { class: 'note', text: `The MetaLiverpool data API did not respond (${err.message}).` }));
