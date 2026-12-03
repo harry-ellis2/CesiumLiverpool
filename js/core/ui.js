@@ -15,6 +15,7 @@
 // shown as a coloured badge so users on weak machines know what to turn off.
 
 import { settings } from './settings.js';
+import { events } from './events.js';
 
 const sections = [];
 let panelBody, statusEl, infoEl, legendsEl, toastsEl;
@@ -216,8 +217,11 @@ export const ui = {
     return body; // so callers can wire up buttons inside the card
   },
 
+  /** Hide the info panel; emits 'info:hidden' so features can clear highlights. */
   hideInfo() {
+    if (infoEl.classList.contains('hidden')) return;
     infoEl.classList.add('hidden');
+    events.emit('info:hidden');
   },
 
   /**

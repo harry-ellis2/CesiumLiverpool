@@ -1,0 +1,26 @@
+{
+ "comment": "Ground-height grid for js/features/flood.js, built by tools/build-flood.mjs from the Liverpool / Wirral 3D tiles. Cells are on the east/north tangent plane at origin (metres). flood_dem.bin: Int16 little-endian, row-major, row 0 = south; v = round(h*10)*4 + flags, h = WGS84 ellipsoid height (m), 20th percentile of the lowest mesh surface on a 5 m sub-grid; flags bit0 = tidal water, bit1 = still water; -32768 = no data.",
+ "origin": {
+  "lon": -2.9552,
+  "lat": 53.4017,
+  "height": 0
+ },
+ "cell": 25,
+ "nx": 756,
+ "ny": 726,
+ "x0": -9450,
+ "y0": -9075,
+ "nodata": -32768,
+ "curvature": {
+  "inv2N": 7.822348873278368e-8,
+  "inv2M": 7.841088033693609e-8
+ },
+ "stats": {
+  "validCells": 348759,
+  "holesFilled": 0,
+  "tidalCells": 87593,
+  "stillWaterCells": 10539,
+  "triangles": 9367141
+ },
+ "built": "2026-12-03"
+}

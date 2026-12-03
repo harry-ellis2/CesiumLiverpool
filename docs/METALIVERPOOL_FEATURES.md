@@ -33,6 +33,15 @@ Cost: ● low, ●● medium, ●●● high. The defaults columns show whether 
 | 9 | **Live transport** | Dashboard travel and vessel pages | Buses, trains, aircraft and vessels from the MetaLiverpool transport and marine APIs through the server proxy, polled every 5 to 30 s with dead-reckoning between updates. Congestion-coloured road segments. Hidden unless the APIs are configured in `.env`. | ●● | on (if configured) |
 | 10 | **OSM layers** (existing) | – | Kept, with point clustering, cheap point markers, an info panel and a cost warning on the 43 MB roads layer | ● to ●●● | – |
 
+### Added in a second round
+
+| # | Feature | Source | Cesium approach | Cost |
+|---|---|---|---|---|
+| 11 | **Bus and rail overlays** | Dashboard travel page (route and rail geometry) | Rail lines from OSM `resources/` and bus routes from Overpass, pre-built into `data/transit_*.geojson`. Drawn as batched GroundPolylinePrimitives with tunnels dashed; stations and stops with labels. Uses the MetaLiverpool API rail geometry when configured. | ● to ●● |
+| 12 | **Solar rooftop analysis** | Dashboard /solar (124 homes in L8) | Data converted from the dashboard repo. Shortlist, forecast (live Open-Meteo sunlight) and alert modes, roof markers and kWh columns, tariff and payback controls. | ● |
+| 13 | **Measurement tools** | (new) | Distance, area, vertical and point tools using `scene.pickPosition`. OSGB36 grid references. Takes the mouse with `ctx.tool`. | 0 when idle |
+| 14 | **Flood scenarios** | (new, builds on water) | A full-screen depth-reconstruction overlay tints ground below the flood level. A 25 m ground grid baked from the tiles drives a flood-fill from the Mersey and the stats. Tide, surge and UKCP18 presets. | ●● |
+
 ## 3. Not ported, and why
 
 | Unreal / front-end feature | Reason |
@@ -41,7 +50,7 @@ Cost: ● low, ●● medium, ●●● high. The defaults columns show whether 
 | DIF / St George's Hall interiors, scans and Gaussian splats | Interior scans aren't in this repo's data. Matterport 360 tours are linked from the landmark cards instead. Cesium 1.134 can show 3D Tiles Gaussian splats if the scans are exported to that format. |
 | Chatbot / metahuman | Needs an LLM API key and a server-side agent. Out of scope for a static viewer. |
 | Crowd and wind simulation | Disabled ("TBI") in the Unreal front end itself |
-| Footfall, crime and solar datasets | They exist only in MongoDB behind the city-data API. The generic city-data connector (#8) loads them when the API is configured. |
+| Footfall and crime datasets | They exist only in MongoDB behind the city-data API. The generic city-data connector (#8) loads them when the API is configured. |
 
 ## 4. Implementation plan
 
@@ -54,7 +63,13 @@ Each feature is a separate module in `js/features/`, so they can be built in par
 3. Data preparation scripts in `tools/` write small files to `data/`. `resources/` is git-ignored, so derived data must live in `data/`.
 4. Integration pass: headless smoke test of every feature on every preset, check that each feature is idle when off, and update the README.
 
-## 5. Performance budget
+## 5. Known issues
+
+- **HDR is off in every preset.** Combined with draped layers (transit, city data, live congestion) it turned the whole view black in testing (SwiftShader). It is still available as a toggle, with a warning.
+- **Post-process order.** The weather stage is re-added when conditions change, so fog can apply before or after the flood tint.
+- **Measure heights.** The Liver Building measures about 90 m against the official 98 m. The photogrammetry doesn't fully capture the Liver Bird tips.
+
+## 6. Performance budget
 
 - **Low preset target:** a steady 30 fps on integrated graphics with one tileset loaded. Only cheap features are on: static water colour, no shadows, AO, bloom, birds or traffic, a 0.75 resolution scale, a 30 fps cap and coarser tiles.
 - **Idle cost:** with nothing animating, the scene only renders when the camera moves.

@@ -15,13 +15,17 @@ Every feature that costs frame rate can be switched off. Each one is tied to the
 | **Quality** | Preset picker, detected GPU, warning when the browser is rendering in software |
 | **3D City** | Load or unload the four Liverpool and Wirral tilesets; optional Cesium World Terrain |
 | **Places & Navigation** | 16 landmarks with info cards, photos and Matterport 360° tours; search (postcodes, landmarks, OSM places); Free, Top-down, Orbit and Fly (WASD) camera modes; shareable view links; screenshot |
+| **Measure** | Distance, area, vertical height and point readout on the 3D tiles. The point readout gives lat/lon, OS grid reference and approximate height above sea level. |
 | **Time & Lighting** | Real sun position for any date and time (UK time, BST aware) or live time; dawn, midday, dusk and night presets; time-lapse; warm and night tinting of the photogrammetry with lit windows at night; optional shadows, HDR, bloom, lens flare and ambient occlusion |
 | **Weather** | Live weather from Open-Meteo or sunny, cloudy, rain, snow, fog and storm presets; shader rain and snow, height fog, clouds, lightning (with a reduce-flashing option) |
 | **Water** | Animated, wind-driven water with sky reflections on the Mersey, the docks and the lakes; tide offset; auto-calibration to the tiles |
+| **Flood Scenarios** | Water-level presets from low water to a 1-in-200-year surge plus 2100 sea-level rise. Depth shading on the city, flooded area, affected landmarks and roads, a tide animation and a click-to-probe depth tool. |
 | **Wildlife** | Animated flocks of gulls over the waterfront, docks and parks. They roost at night and drift with the wind. |
 | **Traffic** | Simulated cars, taxis, buses and lorries on the major road network. Density follows the time of day, with headlights at night. |
 | **City Data** | Deprivation (IMD 2019) by small area (LSOA), draped over the city or extruded in 3D; air-quality sensors as 3D columns with a timeline; MetaLiverpool data-API browser (when configured) |
+| **Solar Rooftops** | The dashboard's L8 solar study: installation shortlist, output forecast (live Open-Meteo sunlight) and fault alerts, with tariff and payback controls |
 | **Live Transport** | Buses, trains, aircraft, vessels, traffic congestion and incidents from the MetaLiverpool backends (when configured); real aircraft from OpenSky; demo mode |
+| **Public Transport Network** | Merseyrail, City Line and freight rail with stations (tunnels dashed), and OSM bus routes and stops with a route and operator filter |
 | **Map Layers** | The original OpenStreetMap layers (POIs, roads, rails, waterways, wards) with clustering and info cards |
 | **Performance & Quality** | Resolution scale, adaptive resolution, FXAA and MSAA, FPS cap, tile detail and memory, FPS/stats overlay, reset all settings |
 
@@ -110,6 +114,10 @@ The viewer and the tiles come from the same server, so only **one port (8000)** 
 - **Data build scripts:** these rebuild the small files in `data/` from the raw sources. `resources/` is git-ignored, so the derived files are committed.
   - `node tools/build-water.mjs` builds `data/water.geojson` (it fetches the Mersey coastline from Overpass once)
   - `node tools/build-roads.mjs` builds `data/roads_major.geojson` from `resources/Roads_(Lines).geojson`
+  - `node tools/build-transit.mjs` builds `data/transit_*.geojson` (rail from `resources/`, bus routes and stations from Overpass)
+  - `node tools/build-solar.mjs` builds `data/solar_*.json` from the metaliverpool-dashboard repo
+  - `node tools/build-flood.mjs` builds `data/flood_dem.*`, a 25 m ground grid read from the 3D tiles on disk
+  - Road, transit, solar and flood heights are read straight from the tiles under `TILES_DIR`.
   - `node tools/build-lsoa.mjs` builds `data/lsoa_imd.geojson` from the city-data-framework LSOA files (needs `npm install` for proj4)
 - **Smoke test:** `node tools/smoke.mjs --tiles --wait 15 --query "?preset=high"` drives headless Chrome. It prints console errors and saves a screenshot to `tools/.smoke.png`. The comment at the top of the file lists all its options.
 

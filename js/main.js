@@ -79,6 +79,10 @@ async function main() {
   // event and check whether the picked object is theirs. While an interactive
   // tool (measure, flood probe...) holds the mouse via ctx.tool.claim(), clicks
   // go only to that tool, so they don't also open info cards.
+  // Cesium's default double-click zooms to and tracks whatever is under the
+  // cursor (locking the camera to it); nothing here relies on that and it
+  // surprises users, so turn it off.
+  viewer.screenSpaceEventHandler.removeInputAction(Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
   const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
   handler.setInputAction((click) => {
     if (ctx.tool.active) return;

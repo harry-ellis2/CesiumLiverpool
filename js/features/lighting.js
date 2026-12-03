@@ -254,7 +254,11 @@ export default {
     settings.define('lighting.cityTint', true, { presets: { low: true, medium: true, high: true } });
     settings.define('lighting.windows', false, { presets: { low: false, medium: false, high: true } });
     settings.define('lighting.shadows', false, { presets: { low: false, medium: false, high: true } });
-    settings.define('lighting.hdr', false, { presets: { low: false, medium: false, high: true } });
+    // HDR is off in every preset: with draped layers (GroundPrimitive /
+    // GroundPolylinePrimitive classification, used by transit, city data and live
+    // traffic) the scene rendered black in testing. The tiles are unlit, so HDR
+    // adds little here anyway.
+    settings.define('lighting.hdr', false, { presets: { low: false, medium: false, high: false } });
     settings.define('lighting.bloom', false, { presets: { low: false, medium: false, high: true } });
     settings.define('lighting.ao', false, { presets: { low: false, medium: false, high: false } });
     settings.define('lighting.lensFlare', false, { presets: { low: false, medium: false, high: true } });
@@ -312,7 +316,10 @@ export default {
 
     sec.heading('Effects');
     sec.toggle('Shadows', 'lighting.shadows', { cost: 'high', hint: 'Sun shadows from buildings (2048 px shadow map). Off at night and under thick cloud.' });
-    sec.toggle('HDR rendering', 'lighting.hdr', { cost: 'medium', hint: 'High dynamic range with tone mapping' });
+    sec.toggle('HDR rendering', 'lighting.hdr', {
+      cost: 'medium',
+      hint: 'High dynamic range with tone mapping. Can turn the view black on some GPUs when draped layers (rail lines, city data, congestion) are shown.',
+    });
     sec.toggle('Bloom', 'lighting.bloom', { cost: 'medium', hint: 'Bright areas glow (nice with lit windows)' });
     sec.toggle('Ambient occlusion', 'lighting.ao', { cost: 'high', hint: 'Darkens corners and creases. Very expensive.' });
     sec.toggle('Lens flare at dawn / dusk', 'lighting.lensFlare', { cost: 'medium', hint: 'Only when the sun is low and the sky is clear' });

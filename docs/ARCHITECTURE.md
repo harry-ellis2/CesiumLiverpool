@@ -98,7 +98,7 @@ The owner updates the field and then emits the event. Other features read it, fo
 
 ### Global events
 
-`tileset:added`, `tileset:removed`, `pick` (fired with `picked` and `screenPosition` on every left click), `app:ready` (also sets `ctx.ready = true`), `env:time`, `env:weather`, `weather:lightning`.
+`tileset:added`, `tileset:removed`, `pick` (fired with `picked` and `screenPosition` on every left click), `app:ready` (also sets `ctx.ready = true`), `info:hidden` (info card closed), `tool:changed`, `env:time`, `env:weather`, `weather:lightning`.
 
 `render.isAnimating(id)` and `render.animatingIds()` report which features are forcing continuous rendering. Use them in tests to check that a feature is idle when it's switched off.
 
