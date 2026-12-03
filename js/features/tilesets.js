@@ -33,6 +33,7 @@ export default {
     settings.define('tiles.loadWhileMoving', true, { presets: { low: false, medium: true, high: true } });
 
     const loaded = new Map(); // id -> tileset
+    const loading = new Set(); // ids with a fromUrl() in flight
 
     function applyQuality(tileset) {
       tileset.maximumScreenSpaceError = settings.get('tiles.sse');
@@ -93,6 +94,10 @@ export default {
     async function setTileset(def, on) {
       const r = rows.get(def.id);
       if (on && !loaded.has(def.id)) {
+        // "Load all / Unload all / Load all" while a load is in flight must not
+        // start a second load (the first would leak, un-removable).
+        if (loading.has(def.id)) return;
+        loading.add(def.id);
         r.spinner.style.display = 'inline-block';
         r.input.disabled = true;
         ui.status(`Loading ${def.name}…`);
@@ -114,6 +119,7 @@ export default {
           ui.toast(`Could not load ${def.name}. Is the tiles folder available to the server?`, { kind: 'error' });
           settings.set(`tiles.${def.id}`, false);
         } finally {
+          loading.delete(def.id);
           r.spinner.style.display = 'none';
           r.input.disabled = false;
         }

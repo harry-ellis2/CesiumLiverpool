@@ -27,6 +27,8 @@ const zlib = require('zlib');
 // never reach the browser and upstreams without CORS still work.
 // Only GET is forwarded, and only to the bases listed here.
 const PROXIES = {
+  // OpenSky Network live aircraft (anonymous access is rate limited: poll >= 30 s).
+  opensky: { base: 'https://opensky-network.org/api/' },
   // Liverpool air-quality sensors (keyless, but no CORS headers).
   airquality: { base: 'https://jonnyhigham.com/ENVS666/' },
   // MetaLiverpool city-data API (FastAPI: /index/, /{name}/point/, /weather/liverpool, ...).
@@ -39,6 +41,9 @@ const PROXIES = {
 };
 
 function proxyRequest(req, res, urlObj) {
+  // The proxy adds server-side credentials, so only the viewer itself may use
+  // it: refuse cross-site browser requests (no CORS header is sent either).
+  if (req.headers['sec-fetch-site'] === 'cross-site') return send(res, 403, 'Forbidden');
   const m = urlObj.pathname.match(/^\/proxy\/([a-z0-9_-]+)(\/.*)?$/i);
   const entry = m && PROXIES[m[1]];
   if (!entry || !entry.base) {
@@ -59,9 +64,12 @@ function proxyRequest(req, res, urlObj) {
   const upstream = lib.get(target, { headers, timeout: 20000 }, (up) => {
     const out = {
       'Content-Type': up.headers['content-type'] || 'application/octet-stream',
-      'Access-Control-Allow-Origin': '*',
       'Cache-Control': 'no-cache',
+      // Upstream content is data, never a page in our origin.
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "sandbox; default-src 'none'",
     };
+    if (up.headers['retry-after']) out['Retry-After'] = up.headers['retry-after'];
     if (up.headers['content-encoding']) out['Content-Encoding'] = up.headers['content-encoding'];
     res.writeHead(up.statusCode || 502, out);
     up.pipe(res);
@@ -114,10 +122,15 @@ function send(res, status, msg) {
 // or touches hidden/internal folders (.git, .env, node_modules, ...).
 function resolveSafe(root, urlPath) {
   const parts = urlPath.split('/').filter(Boolean);
+  // Backslashes (from %5c) and drive colons would act as separators on Windows
+  // and slip past the per-segment checks below, e.g. /js%5c..%5c.env.
+  if (parts.some(p => p.includes('\\') || p.includes(':') || p.includes('\0'))) return null;
   if (parts.some(p => p.startsWith('.') || p === 'node_modules')) return null;
   const full = path.resolve(root, ...parts);
   const rel = path.relative(root, full);
   if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  // Belt and braces: check the resolved path's segments too.
+  if (rel.split(/[\\/]/).some(p => p.startsWith('.') || p === 'node_modules')) return null;
   return full;
 }
 
@@ -160,10 +173,13 @@ const server = http.createServer((req, res) => {
     const ext = path.extname(filePath).toLowerCase();
     const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Access-Control-Allow-Origin': '*',
+      'X-Content-Type-Options': 'nosniff',
       // Tiles never change between exports; let browsers cache them.
       'Cache-Control': isTile || isCesium ? 'public, max-age=86400' : 'no-cache',
     };
+    // Only the tiles are meant for other origins (e.g. another Cesium app);
+    // the viewer's own files are same-origin.
+    if (isTile) headers['Access-Control-Allow-Origin'] = '*';
     const gzip = COMPRESSIBLE.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
     if (gzip) headers['Content-Encoding'] = 'gzip';
     else headers['Content-Length'] = stat.size;

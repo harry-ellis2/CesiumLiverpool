@@ -76,15 +76,49 @@ async function main() {
   });
 
   // Picking: one handler for the whole app. Features listen to the 'pick'
-  // event and check whether the picked object is theirs.
+  // event and check whether the picked object is theirs. While an interactive
+  // tool (measure, flood probe...) holds the mouse via ctx.tool.claim(), clicks
+  // go only to that tool, so they don't also open info cards.
   const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
   handler.setInputAction((click) => {
+    if (ctx.tool.active) return;
     const picked = viewer.scene.pick(click.position);
     events.emit('pick', picked, click.position);
     if (!Cesium.defined(picked)) ui.hideInfo();
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
   const ctx = {
+    /**
+     * Exclusive mouse tool. claim(id, onRelease) makes `id` the active tool;
+     * any previous holder's onRelease() is called first so only one tool is
+     * ever active. release(id) gives it back. Tools register their own
+     * ScreenSpaceEventHandler while active and destroy it on release.
+     */
+    tool: {
+      active: null,
+      _onRelease: null,
+      claim(id, onRelease) {
+        if (this.active && this.active !== id) {
+          const prev = this._onRelease;
+          this.active = null;
+          this._onRelease = null;
+          try {
+            prev?.();
+          } catch (err) {
+            console.error('tool release failed', err);
+          }
+        }
+        this.active = id;
+        this._onRelease = onRelease || null;
+        events.emit('tool:changed', id);
+      },
+      release(id) {
+        if (this.active !== id) return;
+        this.active = null;
+        this._onRelease = null;
+        events.emit('tool:changed', null);
+      },
+    },
     Cesium,
     viewer,
     scene: viewer.scene,
@@ -137,6 +171,7 @@ async function main() {
     ui.status('Ready.');
   }
   render.request();
+  ctx.ready = true;
   events.emit('app:ready', ctx);
   console.info('[app] ready');
 }

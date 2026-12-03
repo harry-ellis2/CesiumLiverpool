@@ -45,6 +45,8 @@ Cost: ● low, ●● medium, ●●● high. The defaults columns show whether 
 
 ## 4. Implementation plan
 
+**Status:** all items in section 2 are implemented on this branch (see the README for the user-facing summary).
+
 Each feature is a separate module in `js/features/`, so they can be built in parallel without conflicts. `js/core` is shared and frozen while the features are built.
 
 1. Core refactor: `main.js`, settings, UI, render, events, server proxy and `/cesium/`. **Done first, by hand.**

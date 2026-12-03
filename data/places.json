@@ -1,0 +1,328 @@
+{
+  "comment": "Landmarks for js/features/navigation.js. lon/lat = landmark; markerHeight = ellipsoid height of its marker (m); camera = fly-to view (ellipsoid height in m, heading/pitch in degrees). The 8 entries with bookmark:true are the MetaLiverpool bookmarks; their info text is from metaliverpool-frontend-nextjs buildingInfo.ts.",
+  "places": [
+    {
+      "id": "liver-building",
+      "name": "Royal Liver Building",
+      "short": "Liver Building",
+      "address": "Pier Head, Liverpool L3 1HU",
+      "postcode": "L3 1HU",
+      "lon": -2.99594,
+      "lat": 53.40583,
+      "markerHeight": 160,
+      "camera": {
+        "lon": -3.00269,
+        "lat": 53.40475,
+        "height": 219,
+        "heading": 75,
+        "pitch": -15
+      },
+      "info": "Grade I listed structure situated in Liverpool. Positioned at the Pier Head, it is one of Liverpool's Three Graces, alongside the nearby Cunard Building and Port of Liverpool Building, which adorn the city's waterfront. Additionally, it was part of Liverpool's former UNESCO-designated World Heritage Maritime Mercantile City.",
+      "image": "assets/places/liver-building.jpg",
+      "bookmark": true,
+      "tags": "three graces liver birds"
+    },
+    {
+      "id": "st-georges-hall",
+      "name": "St George's Hall",
+      "address": "St George's Pl, Liverpool L1 1JJ",
+      "postcode": "L1 1JJ",
+      "lon": -2.97996,
+      "lat": 53.40874,
+      "markerHeight": 130,
+      "camera": {
+        "lon": -2.97328,
+        "lat": 53.40909,
+        "height": 270,
+        "heading": 265,
+        "pitch": -22
+      },
+      "info": "Located on St George's Place across from Lime Street railway station in central Liverpool, England, is a Neoclassical building that opened in 1854. It houses concert halls and law courts and is a Grade I listed building in the National Heritage List for England.",
+      "matterportId": "CY5J2fq2b15",
+      "image": "assets/places/st-georges-hall.jpg",
+      "bookmark": true,
+      "tags": "concert hall law courts"
+    },
+    {
+      "id": "dif",
+      "name": "Digital Innovation Facility",
+      "short": "DIF Building",
+      "address": "Dover St, Liverpool L69 3RF",
+      "postcode": "L69 3RF",
+      "lon": -2.967,
+      "lat": 53.4067,
+      "markerHeight": 125,
+      "camera": {
+        "lon": -2.967,
+        "lat": 53.40361,
+        "height": 331,
+        "heading": 0,
+        "pitch": -35
+      },
+      "info": "A £12.7m Digital Innovation Facility (DIF) that aims to accelerate innovation between academics and businesses. Located in the city centre campus of the University of Liverpool, the DIF offers world class expertise and the latest technology to inspire new developments in computer and data science, robotics, artificial intelligence (AI) and engineering.",
+      "matterportId": "ZC22EgMnQj7",
+      "image": "assets/places/dif.jpg",
+      "bookmark": true,
+      "tags": "dif university of liverpool"
+    },
+    {
+      "id": "bombed-out-church",
+      "name": "St Luke's Bombed-Out Church",
+      "short": "Bombed Out Church",
+      "address": "Leece St, Liverpool L1 2TR",
+      "postcode": "L1 2TR",
+      "lon": -2.97493,
+      "lat": 53.40237,
+      "markerHeight": 110,
+      "camera": {
+        "lon": -2.97994,
+        "lat": 53.40317,
+        "height": 236,
+        "heading": 105,
+        "pitch": -25
+      },
+      "info": "St Luke's Church, known as the \"bombed-out church,\" is a former Anglican parish church in Liverpool, England, built between 1811 and 1832 by John Foster Sr. and Jr. Badly damaged during the Liverpool Blitz in 1941, it remains a roofless shell, serving as a war memorial and a venue for exhibitions and events.",
+      "matterportId": "2nzA7KRebHR",
+      "image": "assets/places/bombed-out-church.jpg",
+      "bookmark": true,
+      "tags": "st lukes bold street"
+    },
+    {
+      "id": "airport",
+      "name": "Liverpool John Lennon Airport",
+      "short": "Airport",
+      "address": "Speke Hall Ave, Speke, Liverpool L24 1YD",
+      "postcode": "L24 1YD",
+      "lon": -2.8517,
+      "lat": 53.3354,
+      "markerHeight": 110,
+      "camera": {
+        "lon": -2.84627,
+        "lat": 53.35379,
+        "height": 1265,
+        "heading": 190,
+        "pitch": -30
+      },
+      "info": "Liverpool John Lennon Airport is an international airport in Liverpool, England, on the estuary of the River Mersey 6.5 nautical miles south-east of Liverpool city centre. Scheduled domestic, European, North African and Middle Eastern services are operated from the airport.",
+      "image": "assets/places/airport.jpg",
+      "bookmark": true,
+      "tags": "airport speke jla"
+    },
+    {
+      "id": "carnatic",
+      "name": "Carnatic Hall",
+      "address": "N Mossley Hill Rd, Liverpool L18 8DG",
+      "postcode": "L18 8DG",
+      "lon": -2.9232,
+      "lat": 53.3764,
+      "markerHeight": 135,
+      "camera": {
+        "lon": -2.9232,
+        "lat": 53.37282,
+        "height": 434,
+        "heading": 0,
+        "pitch": -40
+      },
+      "info": "18th Century mansion, in 1947, The University of Liverpool purchased Carnatic Hall as a home for the University of Liverpool Museum.",
+      "image": "assets/places/carnatic.jpg",
+      "bookmark": true,
+      "tags": "carnatic halls mossley hill student village"
+    },
+    {
+      "id": "metropolitan-cathedral",
+      "name": "Metropolitan Cathedral",
+      "address": "Cathedral House, Mount Pleasant, Liverpool L3 5TQ",
+      "postcode": "L3 5TQ",
+      "lon": -2.96895,
+      "lat": 53.40455,
+      "markerHeight": 175,
+      "camera": {
+        "lon": -2.97258,
+        "lat": 53.4008,
+        "height": 315,
+        "heading": 30,
+        "pitch": -22
+      },
+      "info": "Liverpool Metropolitan Cathedral, officially known as the Metropolitan Cathedral of Christ the King and locally nicknamed \"Paddy's Wigwam\", is the seat of the Archbishop of Liverpool and the mother church of the Roman Catholic Archdiocese of Liverpool in Liverpool, England.",
+      "image": "assets/places/metropolitan-cathedral.jpg",
+      "bookmark": true,
+      "tags": "paddy's wigwam christ the king catholic"
+    },
+    {
+      "id": "liverpool-cathedral",
+      "name": "Liverpool Cathedral",
+      "address": "Cathedral Gate, St James Rd, Liverpool L1 7AZ",
+      "postcode": "L1 7AZ",
+      "lon": -2.97325,
+      "lat": 53.39745,
+      "markerHeight": 215,
+      "camera": {
+        "lon": -2.97862,
+        "lat": 53.403,
+        "height": 372,
+        "heading": 150,
+        "pitch": -18
+      },
+      "info": "The seat of the bishop of Liverpool and the mother church of the diocese of Liverpool. The church may be formally referred to as the Cathedral Church of Christ in Liverpool, the Cathedral Church of the Risen Christ, Liverpool. It is the largest cathedral and religious building in Britain, and the eighth largest church in the world.",
+      "image": "assets/places/liverpool-cathedral.jpg",
+      "bookmark": true,
+      "tags": "anglican cathedral church of christ"
+    },
+    {
+      "id": "pier-head",
+      "name": "Pier Head & the Three Graces",
+      "short": "Pier Head",
+      "address": "Pier Head, Liverpool L3 1BY",
+      "postcode": "L3 1BY",
+      "lon": -2.9955,
+      "lat": 53.4048,
+      "markerHeight": 120,
+      "camera": {
+        "lon": -3.00654,
+        "lat": 53.40173,
+        "height": 338,
+        "heading": 65,
+        "pitch": -18
+      },
+      "info": "Liverpool's historic waterfront. The \"Three Graces\" – the Royal Liver Building (1911), the Cunard Building (1917) and the Port of Liverpool Building (1907) – stand side by side here, next to the Museum of Liverpool and the Mersey Ferries terminal.",
+      "bookmark": false,
+      "tags": "three graces cunard port of liverpool waterfront museum"
+    },
+    {
+      "id": "albert-dock",
+      "name": "Royal Albert Dock",
+      "short": "Albert Dock",
+      "address": "Royal Albert Dock, Liverpool L3 4AF",
+      "postcode": "L3 4AF",
+      "lon": -2.99215,
+      "lat": 53.40015,
+      "markerHeight": 95,
+      "camera": {
+        "lon": -3.00012,
+        "lat": 53.40142,
+        "height": 351,
+        "heading": 105,
+        "pitch": -28
+      },
+      "info": "Designed by Jesse Hartley and opened in 1846, the Albert Dock was the first structure in Britain built entirely of cast iron, brick and stone, with no structural wood. Its warehouses form the largest group of Grade I listed buildings in the UK and now house the Merseyside Maritime Museum, the International Slavery Museum and The Beatles Story.",
+      "bookmark": false,
+      "tags": "albert dock maritime museum beatles story"
+    },
+    {
+      "id": "ferry-terminal",
+      "name": "Mersey Ferries Pier Head Terminal",
+      "short": "Mersey Ferry terminal",
+      "address": "Georges Parade, Pier Head, Liverpool L3 1DP",
+      "postcode": "L3 1DP",
+      "lon": -2.9982,
+      "lat": 53.4039,
+      "markerHeight": 85,
+      "camera": {
+        "lon": -3.00406,
+        "lat": 53.40328,
+        "height": 199,
+        "heading": 80,
+        "pitch": -20
+      },
+      "info": "Departure point of the Mersey Ferries, which cross the river to Seacombe and Woodside (Birkenhead) and run River Explorer cruises. A ferry has crossed the Mersey for more than 800 years.",
+      "bookmark": false,
+      "tags": "ferry cross the mersey seacombe woodside"
+    },
+    {
+      "id": "lime-street",
+      "name": "Liverpool Lime Street Station",
+      "short": "Lime Street Station",
+      "address": "Lime St, Liverpool L1 1JD",
+      "postcode": "L1 1JD",
+      "lon": -2.9776,
+      "lat": 53.4076,
+      "markerHeight": 125,
+      "camera": {
+        "lon": -2.98377,
+        "lat": 53.40695,
+        "height": 325,
+        "heading": 80,
+        "pitch": -30
+      },
+      "info": "Liverpool's main railway station. Opened in 1836, it is one of the oldest mainline terminus stations still in use in the world. Its great curved iron-and-glass train sheds date from the 1860s and 1870s.",
+      "bookmark": false,
+      "tags": "railway train station"
+    },
+    {
+      "id": "liverpool-one",
+      "name": "Liverpool ONE",
+      "address": "Wall St, Liverpool L1 8JQ",
+      "postcode": "L1 8JQ",
+      "lon": -2.987,
+      "lat": 53.4025,
+      "markerHeight": 120,
+      "camera": {
+        "lon": -2.99311,
+        "lat": 53.39886,
+        "height": 482,
+        "heading": 45,
+        "pitch": -35
+      },
+      "info": "Open-air shopping, leisure and residential district in the city centre, opened in 2008 – the year Liverpool was European Capital of Culture. It is built around Chavasse Park.",
+      "bookmark": false,
+      "tags": "shopping chavasse park"
+    },
+    {
+      "id": "anfield",
+      "name": "Anfield",
+      "address": "Anfield Rd, Liverpool L4 0TH",
+      "postcode": "L4 0TH",
+      "lon": -2.96083,
+      "lat": 53.43082,
+      "markerHeight": 140,
+      "camera": {
+        "lon": -2.96484,
+        "lat": 53.42668,
+        "height": 468,
+        "heading": 30,
+        "pitch": -35
+      },
+      "info": "Home of Liverpool Football Club since the club's founding in 1892 (Everton played here from 1884 to 1892). After the Main Stand and Anfield Road Stand expansions it holds over 60,000 spectators.",
+      "bookmark": false,
+      "tags": "liverpool fc lfc stadium football"
+    },
+    {
+      "id": "goodison-park",
+      "name": "Goodison Park",
+      "address": "Goodison Rd, Liverpool L4 4EL",
+      "postcode": "L4 4EL",
+      "lon": -2.9663,
+      "lat": 53.4388,
+      "markerHeight": 125,
+      "camera": {
+        "lon": -2.97272,
+        "lat": 53.43659,
+        "height": 424,
+        "heading": 60,
+        "pitch": -35
+      },
+      "info": "Opened in 1892, Goodison Park was the home of Everton Football Club for 133 years until the men's team moved to the new stadium at Bramley-Moore Dock in 2025. It is now the home of Everton Women.",
+      "bookmark": false,
+      "tags": "everton efc stadium football"
+    },
+    {
+      "id": "sefton-park",
+      "name": "Sefton Park",
+      "address": "Aigburth Dr, Liverpool L17 1AP",
+      "postcode": "L17 1AP",
+      "lon": -2.937,
+      "lat": 53.3835,
+      "markerHeight": 110,
+      "camera": {
+        "lon": -2.937,
+        "lat": 53.37246,
+        "height": 930,
+        "heading": 0,
+        "pitch": -35
+      },
+      "info": "A Grade I listed Victorian park of about 235 acres (95 ha), opened in 1872 and designed by Édouard André and Lewis Hornblower. Its glass Palm House opened in 1896.",
+      "bookmark": false,
+      "tags": "park palm house lake"
+    }
+  ]
+}

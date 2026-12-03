@@ -46,8 +46,14 @@ export const render = {
     if (had !== on) apply();
   },
 
-  isAnimating() {
-    return animating.size > 0;
+  /** isAnimating() = anything animating; isAnimating(id) = that feature. */
+  isAnimating(id) {
+    return id === undefined ? animating.size > 0 : animating.has(id);
+  },
+
+  /** Ids of features currently forcing continuous rendering (for the HUD / tests). */
+  animatingIds() {
+    return [...animating];
   },
 
   /** Ask for one redraw (use after changing anything visible while idle). */

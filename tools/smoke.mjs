@@ -163,7 +163,7 @@ async function main() {
     for (let i = 0; i < 300; i++) {
       await sleep(200);
       try {
-        ready = await evaluate(`!!(window.app && document.querySelector('.status')?.textContent.startsWith('Ready'))`);
+        ready = await evaluate(`!!(window.app && window.app.ready)`);
       } catch {}
       if (ready) break;
     }

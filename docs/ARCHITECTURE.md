@@ -63,13 +63,14 @@ export default {
 | `render` | `request()`, `setAnimating(id, bool)` |
 | `tilesets` | array of loaded Liverpool `Cesium3DTileset`s; also see the `tileset:added` and `tileset:removed` events |
 | `env` | shared environment state (below) |
+| `tool` | exclusive mouse tool: `claim(id, onRelease)`, `release(id)`, `active`. While a tool is active the global click does not emit `pick`. Event `tool:changed`. |
 
 ### Shared environment state (`ctx.env`)
 
 | field | owner | event |
 |---|---|---|
 | `hour` (local decimal hour), `isNight`, `sunElevationDeg` | lighting | `env:time` |
-| `weather` `{ type, cloudCover, precipitation, fog, windSpeedKmh, windDirectionDeg, lightning }` | weather | `env:weather` |
+| `weather` `{ type, description, cloudCover, precipitation, fog, windSpeedKmh, windDirectionDeg, lightning }` | weather | `env:weather` (also `weather:lightning` on each strike) |
 
 The owner updates the field and then emits the event. Other features read it, for example: birds roost at night and in heavy rain, water waves follow the wind, traffic switches its headlights on at night, and lighting dims when the sky is overcast.
 
@@ -80,20 +81,26 @@ The owner updates the field and then emits the event. Other features read it, fo
 | 5 | Quality preset (performance) |
 | 10 | 3D City (tilesets) |
 | 20 | Places and navigation |
+| 25 | Measure |
 | 30 | Time and lighting |
 | 35 | Weather |
 | 40 | Water |
+| 42 | Flood |
 | 45 | Wildlife (birds) |
 | 50 | Traffic |
 | 55 | City data (datasets) |
+| 56 | Solar |
 | 58 | Live transport |
+| 59 | Public transport network (transit) |
 | 60 | Map layers (OSM) |
 | 90 | Performance and quality (advanced) |
 | 95 | Help |
 
 ### Global events
 
-`tileset:added`, `tileset:removed`, `pick` (fired with `picked` and `screenPosition` on every left click), `app:ready`, `env:time`, `env:weather`.
+`tileset:added`, `tileset:removed`, `pick` (fired with `picked` and `screenPosition` on every left click), `app:ready` (also sets `ctx.ready = true`), `env:time`, `env:weather`, `weather:lightning`.
+
+`render.isAnimating(id)` and `render.animatingIds()` report which features are forcing continuous rendering. Use them in tests to check that a feature is idle when it's switched off.
 
 ## Testing
 

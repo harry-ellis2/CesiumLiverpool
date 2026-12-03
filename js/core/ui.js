@@ -115,9 +115,11 @@ class Section {
   select(label, key, options, { cost, hint } = {}) {
     const select = el('select', { title: hint });
     for (const o of options) select.append(el('option', { value: o.value, text: o.label ?? o.value }));
-    select.value = settings.get(key);
-    select.addEventListener('change', () => settings.set(key, select.value));
-    settings.onChange(key, (v) => (select.value = v));
+    select.value = String(settings.get(key));
+    // Keep numeric settings numeric (option values are always strings in the DOM).
+    const numeric = typeof settings.get(key) === 'number';
+    select.addEventListener('change', () => settings.set(key, numeric ? Number(select.value) : select.value));
+    settings.onChange(key, (v) => (select.value = String(v)));
     const row = this._row(el('label', { class: 'select' }, el('span', { class: 'label', text: label }), select), costBadge(cost));
     return { row, select };
   }
@@ -146,6 +148,7 @@ class Section {
 
 export const ui = {
   el,
+  costBadge,
 
   init() {
     const app = document.getElementById('app-ui');
@@ -204,11 +207,13 @@ export const ui = {
 
   /** Show the right-hand info panel. html is trusted markup built by the caller (escape user data with ui.escape). */
   showInfo({ title, html }) {
+    const body = el('div', { class: 'info-body', html: html || '' });
     infoEl.replaceChildren(
       el('div', { class: 'info-head' }, el('strong', { text: title || 'Details' }), el('button', { class: 'close', title: 'Close', text: '✕', onclick: () => ui.hideInfo() })),
-      el('div', { class: 'info-body', html: html || '' }),
+      body,
     );
     infoEl.classList.remove('hidden');
+    return body; // so callers can wire up buttons inside the card
   },
 
   hideInfo() {
