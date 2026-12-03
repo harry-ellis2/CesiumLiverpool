@@ -50,13 +50,21 @@ Force High Performance GPU > Enabled
 GPU Rasterization > Enabled
 Override software rendering list > Enabled
 
-## Start a local HTTP server to serve 3D tiles:
-`npm install http-server`
-`https-server "Z:\DataFromSkyline\Cesium" -p 8080 --cors`
+## Start the server
+One Node server (`server.js`) serves both the viewer and the 3D tiles (Node.js required):
 
-## Start a local HTTP server to run Cesium:
-Python 3.x
-`python -m http.server 8000`
+```
+npm start
+```
 
 Open a browser and navigate to: http://localhost:8000/
+
+The 3D tiles are read from `Z:\DataFromSkyline\Cesium` and served at `/tiles/`. To use a different folder or port, set `TILES_DIR` / `PORT` first, e.g. in PowerShell:
+
+```
+$env:TILES_DIR = "D:\MyTiles"; $env:PORT = 9000; npm start
+```
+
+## Sharing with other people (port forwarding)
+Because the viewer and tiles come from the same server, only **one port (8000)** needs forwarding. In VS Code: Ports panel > forward `8000` > right-click > Port Visibility > **Public** (private ports return 403 for anyone not signed in as you).
 
