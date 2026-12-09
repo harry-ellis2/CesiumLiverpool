@@ -9,6 +9,7 @@
 // app.webswing.exit(), app.webswing.game.debug.
 
 import { createAudio } from './webswing/audio.js';
+import { PHYSICS_DEFAULTS } from './webswing/tuning.js';
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];
 
@@ -27,6 +28,8 @@ export default {
     settings.define('webswing.fov', 85); // degrees, across the wider side of the screen
     settings.define('webswing.volume', 0.8);
     settings.define('webswing.invertY', false);
+    // Swing physics and reeling, set from the in-game menu (Esc).
+    for (const [k, v] of Object.entries(PHYSICS_DEFAULTS)) settings.define(k, v);
 
     let game = null;
     let starting = false;

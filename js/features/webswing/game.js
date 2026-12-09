@@ -32,8 +32,11 @@ import { createWebFx } from './webfx.js';
 import { createViewModel } from './viewmodel.js';
 import { createHud } from './hud.js';
 import { BOUNDS } from '../../core/geo.js';
+import { PHYSICS_KEYS, physicsFromSettings } from './tuning.js';
 
 // ---- tuning ----
+// The original ("Arcade") values. The physics values that the in-game menu
+// controls are overwritten from the settings by physicsFromSettings() (tuning.js).
 const T = {
   gravity: 24, // m/s² (about 2.5 g: city-scale arcs that still feel snappy)
   diveGravity: 42,
@@ -57,7 +60,9 @@ const T = {
   pumpBottom: 1.3,
   maxPump: 50,
   swingAssist: 6,
-  reel: 26,
+  reelOn: true, // hold Space on a web to reel in
+  reelSpeed: 20, // m/s at full pull (it ramps up over reelRamp seconds)
+  reelRamp: 0.5,
   slack: 16,
   minLen: 3,
   yank: 0.88, // web shortens to this fraction of its length when it catches
@@ -68,6 +73,8 @@ const T = {
   minAnchorDist: 2.5,
   shotSpeed: 340, // m/s a web flies
   releasePop: 5,
+  releaseBoost: 1, // scales the speed gained on letting go (0 = none)
+  releasePopScale: 1, // scales the upward pop on letting go
   zipSpeed: 55,
   zipLaunchUp: 14,
   maxSpeed: 95,
@@ -168,6 +175,9 @@ export async function createGame(ctx, { audio, onExit, noLock = false, spawn = '
   tilesetLoading();
   const offTileset = events.on('tileset:added', tilesetLoading);
   const offVolume = settings.onChange('webswing.volume', (v) => audio.setVolume(v));
+  const applyPhysics = () => Object.assign(T, physicsFromSettings(settings));
+  applyPhysics();
+  const offPhysics = [...PHYSICS_KEYS, 'webswing.reel', 'webswing.reelSpeed'].map((k) => settings.onChange(k, applyPhysics));
   render.setAnimating('webswing', true);
 
   fx = createWebFx(ctx);
@@ -446,8 +456,8 @@ export async function createGame(ctx, { audio, onExit, noLock = false, spawn = '
     const fromBottom = Math.acos(clamp(-dot(rn, up), -1, 1)); // 0 = hanging straight down
     // Perfect: let go on the upswing, in front of the anchor, at speed.
     const perfect = vUp > 2.5 && fromBottom > 0.35 && fromBottom < 1.3 && speed > 16;
-    const pop = T.releasePop + Math.min(7, speed * 0.1) + (perfect ? 4 : 0);
-    const gain = 1 + Math.min(perfect ? 0.24 : 0.12, speed / 200 + (perfect ? 0.08 : 0));
+    const pop = (T.releasePop + Math.min(7, speed * 0.1) + (perfect ? 4 : 0)) * T.releasePopScale;
+    const gain = 1 + T.releaseBoost * Math.min(perfect ? 0.24 : 0.12, speed / 200 + (perfect ? 0.08 : 0));
     const target = speed * gain;
     const vy = Math.max(vUp, 0) + pop;
     let h = sub(v, scl(up, vUp));
@@ -544,6 +554,12 @@ export async function createGame(ctx, { audio, onExit, noLock = false, spawn = '
     P.leaveT = Math.max(0, P.leaveT - dt);
     if (P.charge >= 0) P.charge += dt;
 
+    // Reeling in: hold Space on a web. The pull starts gently and builds up.
+    const reeling = T.reelOn && space && attached.some((w) => !w.zip);
+    P.reelT = reeling ? (P.reelT || 0) + dt : 0;
+    const reelRate = reeling ? T.reelSpeed * Math.min(1, 0.2 + (0.8 * P.reelT) / T.reelRamp) : 0;
+    const pullRate = Math.max(T.yankRate, reelRate);
+
     const start = P.pos.slice();
     P.prevVel = P.vel.slice();
     const n = Math.max(1, Math.ceil(dt * 120));
@@ -598,14 +614,14 @@ export async function createGame(ctx, { audio, onExit, noLock = false, spawn = '
             const vtl = len(vt);
             if (vtl > 2 && d >= w.len * 0.98) v = madd(v, vt, (T.swingAssist * bottom * h) / vtl);
             // Web length: reel in, let out, yank, and keep the arc off the street.
-            if (space) w.lenTarget = Math.max(T.minLen, w.lenTarget - T.reel * h);
+            if (reeling) w.lenTarget = Math.max(T.minLen, Math.min(w.lenTarget, w.len - reelRate * h));
             if (sprint) w.lenTarget += T.slack * h;
             if (P.groundPoint) {
               const anchorAlt = dot(sub(w.target, P.groundPoint), up);
               const maxLen = anchorAlt - T.clearance;
               if (maxLen > 5) w.lenTarget = Math.min(w.lenTarget, maxLen);
             }
-            w.len = w.len > w.lenTarget ? Math.max(w.lenTarget, w.len - T.yankRate * h) : w.lenTarget;
+            w.len = w.len > w.lenTarget ? Math.max(w.lenTarget, w.len - pullRate * h) : w.lenTarget;
           }
           v = scl(v, Math.exp(-T.swingDrag * h));
         } else if (!zipW) {
@@ -638,9 +654,9 @@ export async function createGame(ctx, { audio, onExit, noLock = false, spawn = '
         }
         if (moved) {
           const nv = scl(sub(P.pos, prev), 1 / h);
-          // Don't let a correction inject more speed than the yank allows.
+          // Don't let a correction inject more speed than the yank (or reel) allows.
           const extra = len(nv) - len(P.vel);
-          P.vel = extra > T.yankRate ? scl(nv, (len(P.vel) + T.yankRate) / len(nv)) : nv;
+          P.vel = extra > pullRate ? scl(nv, (len(P.vel) + pullRate) / len(nv)) : nv;
         }
       }
     }
@@ -1243,6 +1259,7 @@ export async function createGame(ctx, { audio, onExit, noLock = false, spawn = '
     offFrame();
     offTileset();
     offVolume();
+    for (const off of offPhysics) off();
     document.removeEventListener('pointerlockchange', onLockChange);
     document.removeEventListener('mousemove', onMouseMove);
     document.removeEventListener('mousedown', onMouseDown, true);

@@ -2,6 +2,18 @@
 // chain and "perfect release" pop-ups, the activation title card, speed lines,
 // vignette, slow-motion tint, and the pause menu (with its settings).
 
+import { PHYSICS_KEYS, PHYSICS_PRESETS } from './tuning.js';
+
+// How each menu value is shown.
+const FORMAT = {
+  x: (v) => `×${(+v).toFixed(2)}`,
+  deg: (v) => `${v}°`,
+  pct: (v) => `${Math.round(v * 100)}%`,
+  ms2: (v) => `${(+v).toFixed(1)} m/s²`,
+  kmh: (v) => `${Math.round(v * 3.6)} km/h`,
+  pctps: (v) => `${(v * 100).toFixed(1)}%/s`,
+};
+
 const CSS = `
 body.ws-on #app-ui, body.ws-on .cesium-viewer-toolbar, body.ws-on .cesium-viewer-fullscreenContainer,
 body.ws-on .nav-overlay, body.ws-on .legend, body.ws-on .info-panel { display: none !important; }
@@ -74,13 +86,18 @@ body.ws-on .nav-overlay, body.ws-on .legend, body.ws-on .info-panel { display: n
 #ws-hud .ws-pause { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10,8,22,.55);
   backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); pointer-events: auto; }
 #ws-hud .ws-pause.show { display: flex; }
-#ws-hud .ws-card { width: min(420px, 92vw); padding: 24px 26px; border-radius: 12px; background: rgba(37,35,45,.96); box-shadow: 0 20px 60px rgba(0,0,0,.5);
+#ws-hud .ws-card { width: min(460px, 92vw); max-height: 90vh; overflow-y: auto; padding: 24px 26px; border-radius: 12px; background: rgba(37,35,45,.96); box-shadow: 0 20px 60px rgba(0,0,0,.5);
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; font-size: 13px; }
 #ws-hud .ws-card h2 { margin: 0 0 4px; font: italic 800 30px/1 'Space Grotesk', system-ui, sans-serif; letter-spacing: 1px; }
 #ws-hud .ws-card .hint { color: #a9a6bd; margin-bottom: 16px; }
 #ws-hud .ws-card label { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
 #ws-hud .ws-card label span { flex: 0 0 130px; }
-#ws-hud .ws-card label output { flex: 0 0 44px; text-align: right; color: var(--ws-accent); font-variant-numeric: tabular-nums; }
+#ws-hud .ws-card h3 { margin: 18px 0 6px; font: 700 11px/1 'Inter', system-ui, sans-serif; letter-spacing: 1.5px; color: #a9a6bd; text-transform: uppercase; }
+#ws-hud .ws-card .presets { display: flex; gap: 8px; margin: 8px 0 4px; }
+#ws-hud .ws-card .presets button { padding: 8px 0; font-size: 13px; }
+#ws-hud .ws-card .presets button.on { background: var(--ws-primary); }
+#ws-hud .ws-card .preset-hint { color: #a9a6bd; font-size: 12px; min-height: 16px; }
+#ws-hud .ws-card label output { flex: 0 0 64px; text-align: right; color: var(--ws-accent); font-variant-numeric: tabular-nums; }
 #ws-hud .ws-card input[type=range] { flex: 1; accent-color: var(--ws-primary); }
 #ws-hud .ws-card .btns { display: flex; gap: 10px; margin-top: 18px; }
 #ws-hud .ws-card button { flex: 1; padding: 11px 0; border: 0; border-radius: 8px; font: 600 14px 'Inter', system-ui, sans-serif; cursor: pointer; color: #fff; background: #3a3648; }
@@ -177,40 +194,79 @@ export function createHud({ settings, onResume, onExit }) {
     <kbd>LMB</kbd>/<kbd>RMB</kbd> hold: web from left / right hand, release to fling<br>
     The web sticks exactly where the reticle is (green = in range)<br>
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> run · pump the swing · steer in the air<br>
-    <kbd>Space</kbd> jump (hold to charge) · reel in on a web<br>
+    <kbd>Space</kbd> jump (hold to charge) · hold on a web to reel in<br>
     <kbd>Shift</kbd> sprint · let out web &nbsp; <kbd>E</kbd> web-zip to the reticle<br>
     <kbd>C</kbd> dive &nbsp; <kbd>Q</kbd> hold: slow-motion focus &nbsp; <kbd>R</kbd> respawn<br>
-    <kbd>H</kbd> hide help &nbsp; <kbd>Esc</kbd> pause &nbsp; Konami code again to exit`,
+    <kbd>H</kbd> hide help &nbsp; <kbd>Esc</kbd> menu &amp; settings &nbsp; Konami code again to exit`,
   );
   const pause = el('div', 'ws-pause');
+  const presetButtons = Object.entries(PHYSICS_PRESETS)
+    .map(([id, p]) => `<button data-preset="${id}">${p.label}</button>`)
+    .join('');
   const card = el(
     'div',
     'ws-card',
     `<h2>PAUSED</h2><div class="hint">Click Resume (or anywhere on the city) to keep swinging.</div>
-     <label><span>Mouse sensitivity</span><input type="range" min="0.2" max="3" step="0.05" data-k="webswing.sensitivity"><output></output></label>
-     <label><span>Field of view</span><input type="range" min="65" max="110" step="1" data-k="webswing.fov"><output></output></label>
-     <label><span>Volume</span><input type="range" min="0" max="1" step="0.05" data-k="webswing.volume"><output></output></label>
+     <h3>Controls</h3>
+     <label><span>Mouse sensitivity</span><input type="range" min="0.2" max="3" step="0.05" data-k="webswing.sensitivity" data-f="x"><output></output></label>
+     <label><span>Field of view</span><input type="range" min="65" max="110" step="1" data-k="webswing.fov" data-f="deg"><output></output></label>
+     <label><span>Volume</span><input type="range" min="0" max="1" step="0.05" data-k="webswing.volume" data-f="pct"><output></output></label>
      <label><span>Invert mouse Y</span><input type="checkbox" data-k="webswing.invertY"></label>
+     <h3>Swing physics</h3>
+     <div class="presets">${presetButtons}</div>
+     <div class="preset-hint"></div>
+     <label title="Pulls you down; stronger gravity means faster swings. Jump heights stay the same."><span>Gravity</span><input type="range" min="8" max="30" step="0.5" data-k="webswing.physics.gravity" data-f="ms2"><output></output></label>
+     <label title="How hard W/A/S/D pump the swing, the swing assist and the yank when a web catches"><span>Swing power</span><input type="range" min="0" max="1.5" step="0.05" data-k="webswing.physics.power" data-f="pct"><output></output></label>
+     <label title="Speed and lift gained when you let go of a web (0% = no speed gained)"><span>Release boost</span><input type="range" min="0" max="1.5" step="0.05" data-k="webswing.physics.boost" data-f="pct"><output></output></label>
+     <label title="Speed lost every second while swinging"><span>Momentum loss</span><input type="range" min="0" max="0.08" step="0.002" data-k="webswing.physics.drag" data-f="pctps"><output></output></label>
+     <label title="Hard speed limit (also sets the web-zip speed)"><span>Top speed</span><input type="range" min="20" max="100" step="1" data-k="webswing.physics.topSpeed" data-f="kmh"><output></output></label>
+     <h3>Web</h3>
+     <label title="Hold Space while hanging from a web to pull yourself up it. The pull starts gently and builds up."><span>Hold Space to reel in</span><input type="checkbox" data-k="webswing.reel"></label>
+     <label title="How fast reeling pulls you in at full pull"><span>Reel speed</span><input type="range" min="5" max="40" step="1" data-k="webswing.reelSpeed" data-f="kmh"><output></output></label>
      <div class="btns"><button class="go" data-a="resume">Resume</button><button data-a="exit">Exit web mode</button></div>`,
   );
   pause.append(card);
+  const presetHint = card.querySelector('.preset-hint');
+  const syncs = [];
+  function syncPresets() {
+    const id = settings.get('webswing.physics.preset');
+    for (const b of card.querySelectorAll('[data-preset]')) b.classList.toggle('on', b.dataset.preset === id);
+    presetHint.textContent = PHYSICS_PRESETS[id]?.hint || 'Custom: your own mix of the sliders below.';
+  }
+  function syncAll() {
+    for (const f of syncs) f();
+    syncPresets();
+  }
   for (const input of card.querySelectorAll('input')) {
     const k = input.dataset.k;
     const out = input.parentElement.querySelector('output');
+    const fmt = FORMAT[input.dataset.f] || String;
     const sync = () => {
       const v = settings.get(k);
       if (input.type === 'checkbox') input.checked = !!v;
       else {
         input.value = v;
-        if (out) out.textContent = k === 'webswing.fov' ? `${v}°` : k === 'webswing.volume' ? `${Math.round(v * 100)}%` : `×${(+v).toFixed(2)}`;
+        if (out) out.textContent = fmt(v);
       }
     };
-    sync();
+    syncs.push(sync);
     input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', () => {
       settings.set(k, input.type === 'checkbox' ? input.checked : +input.value);
+      if (PHYSICS_KEYS.includes(k)) settings.set('webswing.physics.preset', 'custom');
       sync();
+      syncPresets();
     });
   }
+  for (const b of card.querySelectorAll('[data-preset]')) {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const p = PHYSICS_PRESETS[b.dataset.preset];
+      for (const [k, v] of Object.entries(p.values)) settings.set(`webswing.physics.${k}`, v);
+      settings.set('webswing.physics.preset', b.dataset.preset);
+      syncAll();
+    });
+  }
+  syncAll();
   card.querySelector('[data-a=resume]').addEventListener('click', (e) => {
     e.stopPropagation();
     onResume();
@@ -264,6 +320,7 @@ export function createHud({ settings, onResume, onExit }) {
       help.classList.toggle('hidden');
     },
     setPaused(p) {
+      if (p) syncAll();
       pause.classList.toggle('show', p);
     },
     /**
