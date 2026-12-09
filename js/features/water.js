@@ -1293,7 +1293,7 @@ export default {
     const { Cesium, scene, settings, ui, events, render, env } = ctx;
 
     // ---- settings ----
-    settings.define('water.quality', 'animated', { presets: { low: 'simple', medium: 'animated', high: 'animated', ultra: 'ocean' } });
+    settings.define('water.quality', 'off', { off: 'off', resetBefore: 3, presets: { low: 'simple', medium: 'animated', high: 'animated', ultra: 'ocean' } });
     settings.define('water.tide', 0); // metres, tidal (Mersey) water only
     settings.define('water.opacity', 1);
     settings.define('water.waves', 1); // multiplier on the wind-driven wave strength

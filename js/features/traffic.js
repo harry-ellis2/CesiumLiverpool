@@ -506,7 +506,7 @@ export default {
     const { Cesium, viewer, scene, settings, ui, events, render, env } = ctx;
     const { Cartesian3, Cartographic } = Cesium;
 
-    settings.define('traffic.enabled', true, { resetBefore: 2 });
+    settings.define('traffic.enabled', false, { resetBefore: 3 });
     settings.define('traffic.count', 400, { presets: { low: 100, medium: 150, high: 400, ultra: 900 } });
     // 3D models near the camera: on/off, how many at most, and out to what distance.
     settings.define('traffic.models', true, { presets: { low: false, medium: true, high: true, ultra: true } });

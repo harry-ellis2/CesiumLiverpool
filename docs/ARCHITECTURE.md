@@ -47,6 +47,8 @@ export default {
 1. **Performance first.** The viewer must stay usable on weak laptops with integrated graphics.
    - Anything that costs frame rate needs a setting and a toggle, with a `cost` badge (`low`, `medium` or `high`).
    - **Presets are for quality, not features.** Whether a feature is shown is the user's choice: its on/off setting has no preset values. Settings for how well it is drawn (counts, ranges, detail, effects) get preset values (`low`, `medium`, `high`, and optionally `ultra`). Don't let Low switch a feature off by setting a count to 0: give it a small count instead.
+   - **Features start off.** A new feature's on/off setting defaults to off. Only the North Liverpool tiles, live time of day and live weather are on for a first visit.
+   - A setting that is both a switch and a quality level (`water.quality`: `off` / `simple` / ...) passes `{ off: 'off' }`, so presets change its quality but never switch it on.
    - If an existing setting stops being preset-driven, define it with `{ resetBefore: N }` and bump `STORAGE_VERSION` in `js/core/settings.js` to N, so values that a preset stored earlier are dropped once.
    - **Ultra** is the "everything maxed" preset for high-end GPUs. A setting without an `ultra` value uses its `high` value under Ultra, so only give one when Ultra should go further (more models, longer ranges, extra effects).
    - When a feature is off it must cost nothing. Destroy or hide its primitives, remove its `preRender` listeners and post-process stages, and call `render.setAnimating(id, false)`.
@@ -62,7 +64,7 @@ export default {
 | key | what |
 |---|---|
 | `Cesium`, `viewer`, `scene` | Cesium global, the Viewer, `viewer.scene` |
-| `settings` | `define(key, default, {presets})`, `get`, `set`, `onChange(key, fn)`, `applyPreset(p)` |
+| `settings` | `define(key, default, {presets, resetBefore, off})`, `get`, `set`, `onChange(key, fn)`, `applyPreset(p)` |
 | `ui` | `section(id, title, {icon, order, open})` returns `.toggle/.slider/.select/.button/.buttons/.note/.heading/.body`. Also `status`, `toast`, `showInfo({title, html})`, `hideInfo`, `legend(id, {title, items})`, `removeLegend`, `escape`, `propertiesTable`, `el` |
 | `events` | `on(name, fn)` returns an unsubscribe function; `emit(name, ...args)` |
 | `render` | `request()`, `setAnimating(id, bool)` |

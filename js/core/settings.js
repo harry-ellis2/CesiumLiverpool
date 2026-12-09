@@ -8,7 +8,9 @@
 //
 // Presets are for graphics quality only (resolution, detail, effects, counts,
 // ranges). Whether a feature is shown at all is the user's choice and has no
-// preset values: a preset never switches a feature on or off.
+// preset values: a preset never switches a feature on or off. A setting that
+// is both a switch and a quality level (water.quality: 'off' | 'simple' | ...)
+// names its off value with { off }: presets leave it alone while it is off.
 //
 //   settings.define('birds.count', 60, { presets: { low: 20, medium: 60, high: 200 } });
 //   settings.define('birds.enabled', true);
@@ -20,7 +22,9 @@ const STORAGE_KEY = 'cesiumLiverpool.settings.v1';
 // Version of the stored data (saved as "__version"). 2: feature toggles stopped
 // being set by quality presets; settings defined with { resetBefore: 2 } drop
 // a value stored by an older version once, so they start from their new default.
-const STORAGE_VERSION = 2;
+// 3: every feature except the North Liverpool tiles, live time and live weather
+// starts off.
+const STORAGE_VERSION = 3;
 
 export const PRESETS = ['low', 'medium', 'high', 'ultra'];
 
@@ -32,7 +36,7 @@ function presetValue(presets, preset) {
   return undefined;
 }
 
-const defs = new Map();      // key -> { defaultValue, presets }
+const defs = new Map();      // key -> { defaultValue, presets, off }
 const values = new Map();    // key -> current value
 const listeners = new Map(); // key -> Set<fn>
 const anyListeners = new Set();
@@ -111,15 +115,16 @@ export const settings = {
    * definition wins). If no stored value exists the initial value is the
    * current preset's value, else the default.
    * resetBefore: n ignores a value stored by a version older than n (see STORAGE_VERSION).
+   * off: the value meaning "feature off"; presets never change the setting while it has it.
    */
-  define(key, defaultValue, { presets, resetBefore } = {}) {
+  define(key, defaultValue, { presets, resetBefore, off } = {}) {
     if (defs.has(key)) return values.get(key);
-    defs.set(key, { defaultValue, presets: presets || null });
+    defs.set(key, { defaultValue, presets: presets || null, off });
     let initial = defaultValue;
     const stale = resetBefore !== undefined && storedVersion < resetBefore && !urlKeys.has(key);
     if (Object.prototype.hasOwnProperty.call(stored, key) && !stale) {
       initial = stored[key];
-    } else if (presets && key !== 'quality.preset') {
+    } else if (presets && key !== 'quality.preset' && (off === undefined || defaultValue !== off)) {
       const preset = values.get('quality.preset') ?? stored['quality.preset'] ?? 'medium';
       const pv = presetValue(presets, preset);
       if (pv !== undefined) initial = pv;
@@ -161,6 +166,7 @@ export const settings = {
   applyPreset(preset) {
     if (!PRESETS.includes(preset)) throw new Error(`Unknown preset ${preset}`);
     for (const [key, def] of defs) {
+      if (def.off !== undefined && values.get(key) === def.off) continue; // switched off: not the preset's call
       const pv = presetValue(def.presets, preset);
       if (pv !== undefined) this.set(key, pv);
     }

@@ -113,7 +113,7 @@ export default {
     document.head.append(el('style', { 'data-feature': 'navigation', text: CSS }));
 
     // ---- settings ----
-    settings.define('places.markers', true, { resetBefore: 2 });
+    settings.define('places.markers', false, { resetBefore: 3 });
     settings.define('nav.cameraMode', 'free'); // 'free' | 'topdown' | 'orbit' | 'fly'
     // Orbit is a mode you start, not a preference: don't surprise people by
     // orbiting on the next visit. A kiosk can still ask for it in the URL

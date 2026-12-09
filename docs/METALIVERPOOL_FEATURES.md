@@ -17,7 +17,7 @@ Nothing in the repos controls water, birds or lighting quality directly. They li
 
 ## 2. Features to implement
 
-Cost: ● low, ●● medium, ●●● high. The defaults columns show whether each feature was on for the Low / Medium / High presets when it was planned. Since December 2026, presets only set quality and every feature is switched on or off by the user (see docs/ARCHITECTURE.md).
+Cost: ● low, ●● medium, ●●● high. The defaults columns show whether each feature was on for the Low / Medium / High presets when it was planned. Since December 2026, presets only set quality and every feature is switched on or off by the user (see docs/ARCHITECTURE.md). Everything starts off except the North Liverpool tiles, live time and live weather.
 
 | # | Feature | Unreal equivalent | Cesium approach | Cost | Low / Med / High |
 |---|---|---|---|---|---|

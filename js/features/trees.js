@@ -101,7 +101,7 @@ export default {
     const { Cesium, viewer, scene, settings, ui, events, render, env } = ctx;
 
     // ---- settings ----
-    settings.define('trees.enabled', true, { resetBefore: 2 });
+    settings.define('trees.enabled', false, { resetBefore: 3 });
     settings.define('trees.hideScanned', true, { resetBefore: 2 });
     // 'flatten': press the scanned canopy flat onto the ground away from buildings and cut it
     // out near buildings; 'cut': cut it out everywhere (a dark ground fill shows underneath).

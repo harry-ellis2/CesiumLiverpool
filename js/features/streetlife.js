@@ -329,17 +329,17 @@ export default {
     const { Cartesian3, Matrix4, Matrix3, Transforms } = Cesium;
 
     // ---- settings ----
-    settings.define('streetlife.ferries', true, { resetBefore: 2 });
-    settings.define('streetlife.shipping', true, { resetBefore: 2 });
+    settings.define('streetlife.ferries', false, { resetBefore: 3 });
+    settings.define('streetlife.shipping', false, { resetBefore: 3 });
     settings.define('streetlife.wakes', false, { presets: { low: false, medium: false, high: true } });
-    settings.define('streetlife.moored', true, { resetBefore: 2 });
+    settings.define('streetlife.moored', false, { resetBefore: 3 });
     settings.define('streetlife.mooredCount', 60, { presets: { low: 15, medium: 30, high: 60, ultra: 200 } });
-    settings.define('streetlife.lamps', true, { resetBefore: 2 });
+    settings.define('streetlife.lamps', false, { resetBefore: 3 });
     settings.define('streetlife.lampRange', 600, { presets: { low: 400, medium: 500, high: 900, ultra: 1600 } });
     settings.define('streetlife.lampGlow', false, { presets: { low: false, medium: true, high: true } });
     settings.define('streetlife.lampPools', false, { presets: { low: false, medium: false, high: true } });
-    settings.define('streetlife.furniture', true, { resetBefore: 2 });
-    settings.define('streetlife.people', true, { resetBefore: 2 });
+    settings.define('streetlife.furniture', false, { resetBefore: 3 });
+    settings.define('streetlife.people', false, { resetBefore: 3 });
     settings.define('streetlife.peopleCount', 50, { presets: { low: 10, medium: 25, high: 50, ultra: 150 } });
 
     // ---- UI ----

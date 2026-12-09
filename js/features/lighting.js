@@ -716,7 +716,7 @@ export default {
     // Presets: low / medium / high keep their previous look; "ultra" turns on
     // everything below (a setting without an ultra value uses its high value).
     const P = (low, medium, high, ultra) => ({ presets: { low, medium, high, ultra } });
-    settings.define('lighting.mode', 'custom'); // 'live' | 'custom'
+    settings.define('lighting.mode', 'live', { resetBefore: 3 }); // 'live' (current time) | 'custom'
     settings.define('lighting.hour', 13);
     settings.define('lighting.day', 0); // 0 = today, else day of year
     settings.define('lighting.timelapse', false);

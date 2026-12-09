@@ -871,14 +871,14 @@ export default {
     const configured = { transport: !!proxies.transport, marine: !!proxies.marine, traffic: !!proxies.traffic, opensky: proxies.opensky !== false };
 
     // ---- settings ----
-    settings.define('live.buses', true);
-    settings.define('live.trains', true);
-    // Aircraft come free with the transport API; the OpenSky fallback is a third-party
-    // service with a small anonymous quota, so it is opt-in.
-    settings.define('live.aircraft', configured.transport);
-    settings.define('live.vessels', true);
-    settings.define('live.traffic', true, { resetBefore: 2 });
-    settings.define('live.incidents', true);
+    settings.define('live.buses', false, { resetBefore: 3 });
+    settings.define('live.trains', false, { resetBefore: 3 });
+    // All off by default. Aircraft without the transport API use OpenSky, a
+    // third-party service with a small anonymous quota.
+    settings.define('live.aircraft', false, { resetBefore: 3 });
+    settings.define('live.vessels', false, { resetBefore: 3 });
+    settings.define('live.traffic', false, { resetBefore: 3 });
+    settings.define('live.incidents', false, { resetBefore: 3 });
     settings.define('live.motion', 'balanced', { presets: { low: 'saver', medium: 'balanced', high: 'smooth' } });
     settings.define('live.demo', false);
 

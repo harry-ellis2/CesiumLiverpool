@@ -354,7 +354,7 @@ export default {
     const { Cesium, scene, settings, ui, events, render, env } = ctx;
     const { Cartesian3, Color } = Cesium;
 
-    settings.define('birds.enabled', true, { resetBefore: 2 });
+    settings.define('birds.enabled', false, { resetBefore: 3 });
     settings.define('birds.count', 60, { presets: { low: 20, medium: 60, high: 200, ultra: 400 } });
 
     // ---- UI ----

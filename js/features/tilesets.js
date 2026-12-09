@@ -6,7 +6,7 @@
 // water calibration...) can configure them.
 
 const TILESET_DEFS = [
-  { id: 'ne', name: 'North Liverpool', url: 'tiles/NE_Liverpool/tileset.json' },
+  { id: 'ne', name: 'North Liverpool', url: 'tiles/NE_Liverpool/tileset.json', on: true }, // the only area loaded by default
   { id: 'se', name: 'South Liverpool', url: 'tiles/SE_Liverpool/tileset.json' },
   { id: 'nw', name: 'North Wirral', url: 'tiles/NW_Liverpool/tileset.json' },
   { id: 'sw', name: 'South Wirral', url: 'tiles/SW_Liverpool/tileset.json' },
@@ -20,7 +20,7 @@ export default {
     const { Cesium, viewer, settings, ui, events, render } = ctx;
 
     // ---- settings ----
-    for (const d of TILESET_DEFS) settings.define(`tiles.${d.id}`, false);
+    for (const d of TILESET_DEFS) settings.define(`tiles.${d.id}`, !!d.on, { resetBefore: 3 });
     settings.define('terrain.enabled', false);
     // Screen-space error: higher = coarser tiles, fewer downloads, faster.
     settings.define('tiles.sse', 16, { presets: { low: 32, medium: 16, high: 8, ultra: 2 } });
