@@ -103,15 +103,15 @@ export default {
     // ---- settings ----
     // Overlays are off until asked for. The Low preset switches every layer off;
     // Medium / High leave the user's choice alone (no preset value for them).
-    settings.define('transit.rail', false, { presets: { low: false } });
-    settings.define('transit.stations', false, { presets: { low: false } });
-    settings.define('transit.labels', true, { presets: { low: false, medium: true, high: true } });
+    settings.define('transit.rail', false, { resetBefore: 2 });
+    settings.define('transit.stations', false, { resetBefore: 2 });
+    settings.define('transit.labels', true, { resetBefore: 2 });
     settings.define('transit.tunnels', 'dashed'); // 'dashed' | 'hidden'
     settings.define('transit.freight', true);
-    settings.define('transit.bus', false, { presets: { low: false } });
+    settings.define('transit.bus', false, { resetBefore: 2 });
     settings.define('transit.busRoute', 'all'); // 'all' | '<ref>|<operator>'
     settings.define('transit.busOperator', 'all');
-    settings.define('transit.busStations', false, { presets: { low: false } });
+    settings.define('transit.busStations', false, { resetBefore: 2 });
     const on = (k) => !!settings.get(k);
 
     // ---- styles (prefixed with the feature id) ----

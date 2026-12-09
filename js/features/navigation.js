@@ -3,7 +3,9 @@
 //
 //   - Landmark list (data/places.json) with fly-to and an info card
 //   - Labelled landmark markers (one BillboardCollection + LabelCollection)
-//   - Search: UK postcodes (postcodes.io), landmark names and OSM place names
+//   - Search: UK postcodes (postcodes.io), landmark names and OSM place names,
+//     in the panel and in a magnifier box in the top-right Cesium toolbar that
+//     also searches the whole world (Cesium ion geocoder)
 //   - Camera modes: free, top-down, orbit and an Unreal-style fly camera
 //   - Shareable view in the URL hash (#cam=lon,lat,height,heading,pitch)
 //   - Screenshot, copy link, and a home button that flies to Liverpool
@@ -45,6 +47,33 @@ const CSS = `
 .nav-results li.nav-msg:hover { background: none; }
 .nav-results .nav-r-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-results .nav-r-kind { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.nav-results li.nav-group {
+  cursor: default; padding: 6px 8px 2px; color: var(--muted); font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: 0.8px; border-top: 1px solid var(--bg-3);
+}
+.nav-results li.nav-group:first-child { border-top: 0; }
+.nav-results li.nav-group:hover { background: none; }
+
+/* Top-right search in the Cesium toolbar (replaces the stock geocoder). */
+.nav-geo { display: inline-block; position: relative; vertical-align: middle; font-family: var(--font); font-size: 13px; }
+.nav-geo-input {
+  display: inline-block; vertical-align: middle; box-sizing: border-box; width: 0; height: 32px; margin: 2px 0;
+  padding: 0; border: 0 solid #444; border-radius: 6px; opacity: 0; pointer-events: none;
+  font: inherit; color: var(--text); background: rgba(37, 35, 45, 0.92); outline: none;
+  transition: width 0.25s ease-in-out, opacity 0.2s ease-in-out, padding 0.25s ease-in-out;
+}
+.nav-geo-input::placeholder { color: var(--muted); }
+.nav-geo.nav-geo-open .nav-geo-input {
+  width: 270px; padding: 0 10px; border-width: 1px; opacity: 1; pointer-events: auto;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.nav-geo.nav-geo-open .nav-geo-input:focus { border-color: var(--primary); }
+.nav-geo.nav-geo-open .nav-geo-button { border-color: var(--primary); }
+.nav-geo .nav-results {
+  position: absolute; top: 38px; right: 3px; width: 340px; max-height: min(420px, calc(100vh - 120px)); margin: 0;
+  z-index: 1001; color: var(--text); background: rgba(37, 35, 45, 0.97); border-color: #444;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); text-align: left;
+}
 .nav-places { display: flex; flex-direction: column; gap: 2px; max-height: 236px; overflow-y: auto; margin: 2px 0 6px; }
 .nav-place {
   display: flex; align-items: center; gap: 7px; width: 100%; text-align: left; font: inherit; color: var(--text);
@@ -84,7 +113,7 @@ export default {
     document.head.append(el('style', { 'data-feature': 'navigation', text: CSS }));
 
     // ---- settings ----
-    settings.define('places.markers', true, { presets: { low: true, medium: true, high: true } });
+    settings.define('places.markers', true, { resetBefore: 2 });
     settings.define('nav.cameraMode', 'free'); // 'free' | 'topdown' | 'orbit' | 'fly'
     // Orbit is a mode you start, not a preference: don't surprise people by
     // orbiting on the next visit. A kiosk can still ask for it in the URL
@@ -312,13 +341,13 @@ export default {
 
     // A single pin for the current search result (separate so it shows even with markers off).
     let searchPin = null;
-    function setSearchPin(lon, lat, text, info) {
+    function setSearchPin(lon, lat, text, info, height = 90) {
       clearSearchPin();
       searchPin = {
         billboards: scene.primitives.add(new Cesium.BillboardCollection({ scene })),
         labels: scene.primitives.add(new Cesium.LabelCollection({ scene })),
       };
-      addPin(searchPin.billboards, searchPin.labels, Cesium.Cartesian3.fromDegrees(lon, lat, 90), 'search', text, { navSearch: info }, 20000);
+      addPin(searchPin.billboards, searchPin.labels, Cesium.Cartesian3.fromDegrees(lon, lat, height), 'search', text, { navSearch: info }, 20000);
       render.request();
     }
     function clearSearchPin() {
@@ -336,12 +365,309 @@ export default {
     });
 
     // =====================================================================
+    // Search engine, shared by the panel box and the top-right toolbar box
+    // =====================================================================
+
+    // Ranks used to pick the "best" result for Enter (lower wins; ties keep
+    // display order). Display order is always local first, then worldwide.
+    const RANK = { exact: 0, worldExact: 1, strong: 2, world: 3, weak: 4 };
+
+    /** exact name, a match at the start of a word, or anywhere. */
+    function matchRank(name, ql) {
+      const n = String(name || '').toLowerCase();
+      if (n === ql) return RANK.exact;
+      const i = n.indexOf(ql);
+      if (i < 0) return null;
+      return i === 0 || /[\s\-(,'&/]/.test(n[i - 1]) ? RANK.strong : RANK.weak;
+    }
+
+    function searchLandmarks(ql) {
+      const out = [];
+      for (const p of places) {
+        if (!`${p.name} ${p.short || ''} ${p.tags || ''} ${p.postcode || ''}`.toLowerCase().includes(ql)) continue;
+        const ranks = [matchRank(p.name, ql), matchRank(p.short, ql)].filter((r) => r !== null);
+        out.push({ label: p.name, kind: 'Landmark', rank: ranks.length ? Math.min(...ranks) : RANK.weak, go: () => goToPlace(p) });
+      }
+      return out;
+    }
+
+    /** The sources for a query, in display order; each fills in as soon as it answers. */
+    function searchGroups(q, { world, geocodeType }) {
+      const ql = q.toLowerCase();
+      const groups = [];
+      if (POSTCODE_PARTIAL.test(q)) groups.push({ task: searchPostcodes(q) });
+      groups.push({ items: searchLandmarks(ql) }, { task: searchPoi(ql) });
+      if (world) groups.push({ world: true, task: searchWorld(q, geocodeType) });
+      return groups;
+    }
+
+    function mergeGroups(groups, world) {
+      const items = (w) => groups.filter((g) => !!g.world === w).flatMap((g) => g.items || []);
+      return world ? [...items(false).slice(0, 10), ...items(true).slice(0, 5)] : items(false).slice(0, 14);
+    }
+
+    function bestIndex(items) {
+      let best = items.length ? 0 : -1;
+      items.forEach((r, i) => {
+        if ((r.rank ?? RANK.weak) < (items[best].rank ?? RANK.weak)) best = i;
+      });
+      return best;
+    }
+
+    /**
+     * Wire a text box and a result list to the search sources.
+     * world: also ask the Cesium ion geocoder (anywhere on Earth).
+     * onEscape / onChosen: extra behaviour for the box's container.
+     */
+    function createSearchBox({ input, list, world = false, onEscape, onChosen }) {
+      let results = [];
+      let active = -1;
+      let moved = false; // the user picked a row with the arrow keys
+      let token = 0;
+      let timer = null;
+      let current = null; // { q, token, done: Promise<items> }
+
+      function renderResults(items, { pending = false, empty = 'No matches' } = {}) {
+        const keep = moved ? results[active] : null;
+        results = items;
+        active = keep ? items.indexOf(keep) : -1;
+        if (active < 0) {
+          moved = false;
+          active = bestIndex(items);
+        }
+        const rows = [];
+        items.forEach((r, i) => {
+          if (world && r.world && !items[i - 1]?.world) rows.push(el('li', { class: 'nav-group', text: 'Worldwide' }));
+          rows.push(
+            el(
+              'li',
+              { class: i === active ? 'nav-active' : '', 'data-i': i, title: r.title || r.label, onmousedown: (e) => (e.preventDefault(), choose(i)) },
+              el('span', { class: 'nav-r-name', text: r.label }),
+              el('span', { class: 'nav-r-kind', text: r.kind }),
+            ),
+          );
+        });
+        if (pending) rows.push(el('li', { class: 'nav-msg' }, el('span', { class: 'spinner' }), ' Searching…'));
+        else if (!items.length) rows.push(el('li', { class: 'nav-msg', text: empty }));
+        list.replaceChildren(...rows);
+        list.hidden = false;
+      }
+
+      function highlight(i) {
+        if (!results.length) return;
+        active = (i + results.length) % results.length;
+        moved = true;
+        const rows = list.querySelectorAll('li[data-i]');
+        rows.forEach((li, j) => li.classList.toggle('nav-active', j === active));
+        rows[active]?.scrollIntoView({ block: 'nearest' });
+      }
+
+      function choose(i) {
+        const r = results[i];
+        if (!r) return;
+        token++; // late answers must not reopen the list
+        list.hidden = true;
+        input.value = r.label;
+        input.blur();
+        onChosen?.(r);
+        Promise.resolve(r.go()).catch((err) => {
+          console.warn('[navigation] search result failed', err);
+          ui.toast(`Couldn't go to ${r.label}`, { kind: 'error' });
+        });
+      }
+
+      function run(raw, { geocodeType = Cesium.GeocodeType.AUTOCOMPLETE } = {}) {
+        const my = ++token;
+        const q = raw.trim();
+        current = null;
+        if (q.length < 2) {
+          list.hidden = true;
+          return null;
+        }
+        const groups = searchGroups(q, { world, geocodeType });
+        const merged = () => mergeGroups(groups, world);
+        const update = () => {
+          if (my !== token) return; // a newer search has started (or this one was cancelled)
+          renderResults(merged(), {
+            pending: groups.some((g) => !g.items),
+            empty: POI_FAILED ? 'No matches (place names unavailable)' : 'No matches',
+          });
+        };
+        update();
+        const done = Promise.all(
+          groups
+            .filter((g) => g.task)
+            .map((g) =>
+              g.task
+                .catch((err) => {
+                  console.warn('[navigation] search source failed:', err?.message || err);
+                  return [];
+                })
+                .then((items) => {
+                  g.items = items;
+                  update();
+                }),
+            ),
+        ).then(merged);
+        current = { q, token: my, done };
+        return current;
+      }
+
+      /** Enter: the row picked with the arrows, otherwise the best result once every source has answered. */
+      async function submit() {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 2) return;
+        if (moved && !list.hidden && results[active]) return choose(active);
+        const s = current && current.q === q && current.token === token ? current : run(q, { geocodeType: Cesium.GeocodeType.SEARCH });
+        if (!s) return;
+        const items = await s.done;
+        if (s.token !== token) return; // cancelled, or the text changed meanwhile
+        if (moved && results[active]) return choose(active);
+        if (items.length) {
+          results = items;
+          choose(bestIndex(items));
+        }
+      }
+
+      function cancel() {
+        clearTimeout(timer);
+        token++; // drop answers to the search being cancelled
+        current = null;
+        list.hidden = true;
+      }
+
+      input.addEventListener('input', () => {
+        moved = false;
+        clearTimeout(timer);
+        timer = setTimeout(() => run(input.value), 250);
+      });
+      input.addEventListener('keydown', (e) => {
+        // Typing here must never reach the app's keyboard shortcuts (fly keys etc).
+        e.stopPropagation();
+        if (e.key === 'ArrowDown') highlight(active + 1);
+        else if (e.key === 'ArrowUp') highlight(active - 1);
+        else if (e.key === 'Enter') submit();
+        else if (e.key === 'Escape') {
+          cancel();
+          onEscape?.();
+        } else return;
+        e.preventDefault();
+      });
+      input.addEventListener('blur', () => setTimeout(() => (list.hidden = true), 150));
+      input.addEventListener('focus', () => {
+        if (input.value.trim().length >= 2 && results.length) list.hidden = false;
+        loadPoi(); // start the (lazy) place-name download as soon as the user wants to search
+      });
+      input.addEventListener('search', () => {
+        if (!input.value) {
+          cancel();
+          clearSearchPin();
+        }
+      });
+
+      return { run, submit, cancel };
+    }
+
+    // ---- Cesium ion geocoder (worldwide) ----
+    let ion = null;
+    let ionFailed = false;
+    let ionCredits = [];
+    function ionService() {
+      if (!ion && !ionFailed) {
+        try {
+          ion = new Cesium.IonGeocoderService({ scene });
+        } catch (err) {
+          ionFailed = true;
+          console.warn('[navigation] worldwide search unavailable:', err.message);
+        }
+      }
+      return ion;
+    }
+
+    /** Show the geocoder's attributions in the credit bar, as Cesium's own geocoder does. */
+    function setIonCredits(svc, found) {
+      const display = scene.frameState.creditDisplay;
+      for (const c of ionCredits) display.removeStaticCredit(c);
+      ionCredits = [];
+      let credits = found.flatMap((r) => Cesium.GeocoderService.getCreditsFromResult(r) || []);
+      if (found.length && !credits.length && svc.credit) credits = [svc.credit];
+      const seen = new Set();
+      for (const c of credits) {
+        if (seen.has(c.html)) continue;
+        seen.add(c.html);
+        display.addStaticCredit(c);
+        ionCredits.push(c);
+      }
+      render.request();
+    }
+
+    async function searchWorld(q, geocodeType) {
+      const svc = ionService();
+      if (!svc) return [];
+      const found = (await svc.geocode(q, geocodeType)) || [];
+      setIonCredits(svc, found);
+      const ql = q.toLowerCase();
+      return found.slice(0, 5).map((r) => {
+        const name = r.displayName.split(',')[0].trim();
+        const area = r.destination instanceof Cesium.Rectangle;
+        return {
+          label: r.displayName,
+          kind: area ? 'Area' : 'Address',
+          world: true,
+          rank: name.toLowerCase() === ql ? RANK.worldExact : RANK.world,
+          go: () => goToWorld(r, name),
+        };
+      });
+    }
+
+    /** Fly like Cesium's geocoder did: frame an area, or look at a point from a sensible distance. */
+    function goToWorld(r, name) {
+      const top = mode() === 'topdown';
+      let dest = r.destination;
+      let sphere = null;
+      if (dest instanceof Cesium.Rectangle) {
+        const s = Cesium.BoundingSphere.fromRectangle3D(dest, Cesium.Ellipsoid.WGS84, 0);
+        if (s.radius > 400) sphere = s;
+        else dest = Cesium.Cartographic.toCartesian(Cesium.Rectangle.center(dest)); // zero-size box: a point
+      }
+      const centre = Cesium.Cartographic.fromCartesian(sphere ? sphere.center : dest);
+      const lon = Cesium.Math.toDegrees(centre.longitude);
+      const lat = Cesium.Math.toDegrees(centre.latitude);
+      // The globe has no terrain; only the Liverpool tiles stand above the ellipsoid (~60 m).
+      const nearLiverpool = Math.abs(lon - LIVERPOOL.lon) < 0.4 && Math.abs(lat - LIVERPOOL.lat) < 0.25;
+      const ground = nearLiverpool ? 60 : 0;
+
+      if (sphere && (top || sphere.radius > 30000)) {
+        // Countries, regions and metro areas: frame the box looking straight down, as the old geocoder did.
+        flyCamera((cb) => camera.flyTo({ destination: dest, orientation: { heading: 0, pitch: -90 * DEG, roll: 0 }, ...cb }));
+      } else if (sphere) {
+        // Towns and districts: the same framing, tilted.
+        flyCamera((cb) => camera.flyToBoundingSphere(sphere, { offset: new Cesium.HeadingPitchRange(0, -50 * DEG, 0), ...cb }));
+      } else {
+        const target = new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(lon, lat, ground), 60);
+        flyCamera((cb) =>
+          camera.flyToBoundingSphere(target, { offset: new Cesium.HeadingPitchRange(0, (top ? -90 : -40) * DEG, 1200), ...cb }),
+        );
+      }
+      clearSearchPin();
+      ui.hideInfo(); // an older result's card no longer applies
+      if (!sphere || sphere.radius < 20000) {
+        const info = {
+          title: r.displayName,
+          html: `${ui.propertiesTable({ Latitude: lat.toFixed(5), Longitude: lon.toFixed(5) })}<p class="muted" style="margin:8px 0 0">Geocoding: Cesium ion.</p>`,
+        };
+        setSearchPin(lon, lat, name, info, ground + (nearLiverpool ? 30 : 0));
+      }
+    }
+
+    // =====================================================================
     // Section: Places & Navigation
     // =====================================================================
 
     const sec = ui.section('places', 'Places & Navigation', { icon: '📍', order: 20 });
 
-    // ---- search ----
+    // ---- search (panel) ----
     const input = el('input', {
       type: 'search',
       placeholder: 'Search postcode, landmark or place…',
@@ -351,123 +677,69 @@ export default {
     });
     const list = el('ul', { class: 'nav-results', hidden: true });
     sec.body.append(el('div', { class: 'nav-search' }, input, list));
-
-    let results = [];
-    let active = -1;
-    let searchToken = 0;
-    let searchTimer = null;
-
-    function renderResults(items, { pending = false, empty = 'No matches' } = {}) {
-      results = items;
-      active = items.length ? 0 : -1;
-      const rows = items.map((r, i) =>
-        el(
-          'li',
-          { class: i === active ? 'nav-active' : '', title: r.title || r.label, onmousedown: (e) => (e.preventDefault(), choose(i)) },
-          el('span', { class: 'nav-r-name', text: r.label }),
-          el('span', { class: 'nav-r-kind', text: r.kind }),
-        ),
-      );
-      if (pending) rows.push(el('li', { class: 'nav-msg' }, el('span', { class: 'spinner' }), ' Searching…'));
-      else if (!items.length) rows.push(el('li', { class: 'nav-msg', text: empty }));
-      list.replaceChildren(...rows);
-      list.hidden = false;
-    }
-
-    function highlight(i) {
-      if (!results.length) return;
-      active = (i + results.length) % results.length;
-      [...list.children].forEach((li, j) => li.classList.toggle('nav-active', j === active));
-      list.children[active]?.scrollIntoView({ block: 'nearest' });
-    }
-
-    function choose(i) {
-      const r = results[i];
-      if (!r) return;
-      list.hidden = true;
-      input.value = r.label;
-      input.blur();
-      Promise.resolve(r.go()).catch((err) => {
-        console.warn('[navigation] search result failed', err);
-        ui.toast(`Couldn't go to ${r.label}`, { kind: 'error' });
-      });
-    }
-
-    input.addEventListener('input', () => {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => runSearch(input.value), 250);
-    });
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown') highlight(active + 1);
-      else if (e.key === 'ArrowUp') highlight(active - 1);
-      else if (e.key === 'Enter') {
-        clearTimeout(searchTimer);
-        if (results.length && !list.hidden) choose(Math.max(0, active));
-        else runSearch(input.value, { goFirst: true });
-      } else if (e.key === 'Escape') {
-        searchToken++; // drop answers to the search being cancelled
+    createSearchBox({
+      input,
+      list,
+      onEscape: () => {
         input.value = '';
-        list.hidden = true;
         clearSearchPin();
-      } else return;
-      e.preventDefault();
-    });
-    input.addEventListener('blur', () => setTimeout(() => (list.hidden = true), 150));
-    input.addEventListener('focus', () => {
-      if (input.value.trim().length >= 2 && results.length) list.hidden = false;
-      loadPoi(); // start the (lazy) place-name download as soon as the user wants to search
-    });
-    input.addEventListener('search', () => {
-      if (!input.value) {
-        searchToken++;
-        list.hidden = true;
-        clearSearchPin();
-      }
+      },
     });
 
-    async function runSearch(raw, { goFirst = false } = {}) {
-      const token = ++searchToken;
-      const q = raw.trim();
-      if (q.length < 2) {
-        list.hidden = true;
-        return;
-      }
-      const ql = q.toLowerCase();
-      const local = places
-        .filter((p) => `${p.name} ${p.short || ''} ${p.tags || ''} ${p.postcode || ''}`.toLowerCase().includes(ql))
-        .map((p) => ({ label: p.name, kind: 'Landmark', go: () => goToPlace(p) }));
+    // ---- search (top-right toolbar, where Cesium's geocoder used to be) ----
+    const MAGNIFIER =
+      'M29.772,26.433l-7.126-7.126c0.96-1.583,1.523-3.435,1.524-5.421C24.169,8.093,19.478,3.401,13.688,3.399C7.897,3.401,3.204,8.093,3.204,13.885c0,5.789,4.693,10.481,10.484,10.481c1.987,0,3.839-0.563,5.422-1.523l7.128,7.127L29.772,26.433zM7.203,13.885c0.006-3.582,2.903-6.478,6.484-6.486c3.579,0.008,6.478,2.904,6.484,6.486c-0.007,3.58-2.905,6.476-6.484,6.484C10.106,20.361,7.209,17.465,7.203,13.885z';
+    const toolbar = viewer.container.querySelector('.cesium-viewer-toolbar');
+    if (toolbar) {
+      const geoInput = el('input', {
+        type: 'search',
+        class: 'nav-geo-input',
+        placeholder: 'Search a place, postcode or address…',
+        'aria-label': 'Search for a place anywhere',
+        autocomplete: 'off',
+        spellcheck: 'false',
+      });
+      const geoList = el('ul', { class: 'nav-results', hidden: true });
+      const geoButton = el('button', {
+        type: 'button',
+        class: 'cesium-button cesium-toolbar-button nav-geo-button',
+        title: 'Search for a place',
+        'aria-label': 'Search for a place',
+        html: `<svg class="cesium-svgPath-svg" width="32" height="32" viewBox="0 0 32 32"><path d="${MAGNIFIER}"/></svg>`,
+      });
+      const geo = el('div', { class: 'nav-geo' }, geoInput, geoButton, geoList);
+      toolbar.prepend(geo);
 
-      // Sources in display order. Each fills in as soon as it answers, so a slow
-      // first download of the place names doesn't hold up postcode results.
-      const groups = [];
-      if (POSTCODE_PARTIAL.test(q)) groups.push({ task: searchPostcodes(q) });
-      groups.push({ items: local }, { task: searchPoi(ql) });
-      const merged = () => groups.flatMap((g) => g.items || []).slice(0, 14);
-      const pending = () => groups.some((g) => !g.items);
-      const update = () => {
-        if (token !== searchToken || goFirst) return; // a newer search has started
-        renderResults(merged(), { pending: pending(), empty: POI_FAILED ? 'No matches (place names unavailable)' : 'No matches' });
+      const isOpen = () => geo.classList.contains('nav-geo-open');
+      const open = () => geo.classList.add('nav-geo-open');
+      const collapse = () => {
+        geo.classList.remove('nav-geo-open');
+        geoList.hidden = true;
+        if (document.activeElement === geoInput) geoInput.blur();
       };
-      update();
-      await Promise.all(
-        groups
-          .filter((g) => g.task)
-          .map((g) =>
-            g.task
-              .catch((err) => {
-                console.warn('[navigation] search source failed:', err.message);
-                return [];
-              })
-              .then((items) => {
-                g.items = items;
-                update();
-              }),
-          ),
+      const geoBox = createSearchBox({ input: geoInput, list: geoList, world: true, onEscape: collapse, onChosen: collapse });
+
+      geoButton.addEventListener('mousedown', (e) => e.preventDefault()); // keep the focus in the box
+      geoButton.addEventListener('click', () => {
+        if (!isOpen()) {
+          open();
+          geoInput.focus();
+          geoInput.select();
+        } else if (geoInput.value.trim().length >= 2) geoBox.submit();
+        else collapse();
+      });
+      geoInput.addEventListener('focus', open);
+      // Clicking anywhere else (the map, the panel) folds it away again.
+      document.addEventListener(
+        'pointerdown',
+        (e) => {
+          if (isOpen() && !geo.contains(e.target)) {
+            geoBox.cancel();
+            collapse();
+          }
+        },
+        true,
       );
-      if (goFirst && token === searchToken && merged().length) {
-        results = merged();
-        choose(0);
-      }
     }
 
     // ---- postcodes.io ----
@@ -502,12 +774,12 @@ export default {
     async function searchPostcodes(q) {
       if (POSTCODE_FULL.test(q)) {
         const pc = q.toUpperCase().replace(/\s+/g, '').replace(/(\d[A-Z]{2})$/, ' $1');
-        return [{ label: pc, kind: 'Postcode', go: () => goToPostcode(pc) }];
+        return [{ label: pc, kind: 'Postcode', rank: RANK.exact, go: () => goToPostcode(pc) }];
       }
       const res = await fetch(`${POSTCODES_API}/postcodes/${encodeURIComponent(q)}/autocomplete?limit=6`);
       if (!res.ok) return [];
       const list = (await res.json()).result || [];
-      return list.map((pc) => ({ label: pc, kind: 'Postcode', go: () => goToPostcode(pc) }));
+      return list.map((pc) => ({ label: pc, kind: 'Postcode', rank: RANK.strong, go: () => goToPostcode(pc) }));
     }
 
     // ---- OSM place names (lazy) ----
@@ -557,6 +829,7 @@ export default {
       return scored.slice(0, 8).map(([, p]) => ({
         label: p.name,
         kind: p.kind,
+        rank: matchRank(p.name, ql) ?? RANK.weak,
         title: p.street ? `${p.name}, ${p.street}` : p.name,
         go: () => {
           const info = {
@@ -1002,6 +1275,7 @@ export default {
 <h4>Finding places</h4>
 <ul>
   <li>Search for a <b>postcode</b> (e.g. L3 1HU), a <b>landmark</b> or a <b>place name</b></li>
+  <li>The <b>🔍 magnifier</b> top right also finds places anywhere in the world; <kbd>↑</kbd> <kbd>↓</kbd> pick, <kbd>Enter</kbd> flies, <kbd>Esc</kbd> closes</li>
   <li><b>⌂ Home</b> (here or top right) returns to the city overview</li>
   <li><b>🔗 Copy link</b> shares the exact view; the address bar always holds it</li>
 </ul>

@@ -877,7 +877,7 @@ export default {
     // service with a small anonymous quota, so it is opt-in.
     settings.define('live.aircraft', configured.transport);
     settings.define('live.vessels', true);
-    settings.define('live.traffic', true, { presets: { low: false, medium: true, high: true } });
+    settings.define('live.traffic', true, { resetBefore: 2 });
     settings.define('live.incidents', true);
     settings.define('live.motion', 'balanced', { presets: { low: 'saver', medium: 'balanced', high: 'smooth' } });
     settings.define('live.demo', false);

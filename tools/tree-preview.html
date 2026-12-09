@@ -1,0 +1,119 @@
+<!doctype html>
+<!--
+  Tree model preview: http://localhost:8000/tools/tree-preview.html
+    ?v=oak_1          show one variant (default: all of them in a row)
+    &lod=0|1|2        level of detail (default 0)
+    &dist=40          camera distance (m), &h=1.7 camera height, &pitch=5 (deg, up)
+    &n=1              copies per variant (rotated), &grid=1 a small grove instead of a row
+  Uses the same instancing and CustomShader as js/features/trees.js, on a plain
+  grass ground with midday summer sun, so models can be judged without loading
+  the city tiles. Sets window.app.ready for tools/smoke.mjs screenshots.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Tree preview</title>
+  <script>window.CESIUM_BASE_URL = '../cesium/';</script>
+  <link href="../cesium/Widgets/widgets.css" rel="stylesheet" />
+  <script src="../cesium/Cesium.js"></script>
+  <style>html, body, #c { margin: 0; width: 100%; height: 100%; overflow: hidden; } #l { position: absolute; left: 8px; top: 8px; font: 13px system-ui; color: #fff; text-shadow: 0 1px 2px #000; }</style>
+</head>
+<body>
+  <div id="c"></div><div id="l"></div>
+  <script type="module">
+    import { TREE_VERTEX_GLSL, TREE_FRAGMENT_GLSL, TREE_SHADER_UNIFORMS } from '../js/features/trees.js';
+    const Cesium = window.Cesium;
+    const q = new URLSearchParams(location.search);
+    const ALL = ['broadleaf_1', 'broadleaf_2', 'broadleaf_3', 'street_1', 'street_2', 'conifer_1', 'conifer_2', 'oak_1', 'oak_2'];
+    const names = q.get('v') ? q.get('v').split(',') : ALL;
+    const lod = Number(q.get('lod') || 0);
+    const copies = Number(q.get('n') || 1);
+    window.app = { ready: false, render: { request: () => viewer.scene.requestRender() } };
+
+    const viewer = new Cesium.Viewer('c', {
+      baseLayer: false, baseLayerPicker: false, geocoder: false, timeline: false, animation: false, homeButton: false,
+      sceneModePicker: false, navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
+      terrainProvider: new Cesium.EllipsoidTerrainProvider(), shadows: true, msaaSamples: 4,
+    });
+    const scene = viewer.scene;
+    scene.globe.baseColor = Cesium.Color.fromCssColorString('#5d6f3c');
+    scene.globe.enableLighting = true;
+    viewer.clock.currentTime = Cesium.JulianDate.fromIso8601('2026-07-01T12:30:00Z');
+    viewer.clock.shouldAnimate = false;
+    viewer.shadowMap.softShadows = true;
+    viewer.shadowMap.darkness = 0.4; // as js/features/lighting.js
+    viewer.shadowMap.size = 4096;
+    viewer.shadowMap.maximumDistance = 400;
+    scene.fog.enabled = true;
+
+    const origin = Cesium.Cartesian3.fromDegrees(-2.94, 53.38, 0);
+    const enu = Cesium.Transforms.eastNorthUpToFixedFrame(origin);
+    const shader = new Cesium.CustomShader({
+      mode: Cesium.CustomShaderMode.MODIFY_MATERIAL,
+      lightingModel: Cesium.LightingModel.PBR,
+      uniforms: TREE_SHADER_UNIFORMS(Cesium),
+      vertexShaderText: TREE_VERTEX_GLSL,
+      fragmentShaderText: TREE_FRAGMENT_GLSL,
+    });
+
+    function b64(typed) {
+      const u8 = new Uint8Array(typed.buffer);
+      let s = '';
+      for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+      return btoa(s);
+    }
+    /** The prototype glTF with one EXT_mesh_gpu_instancing node holding `count` rotated copies in a row. */
+    async function instanced(name, count, spacing) {
+      const g = await (await fetch(`../assets/models/trees/${name}${lod ? `_lod${lod}` : ''}.gltf`)).json();
+      const tr = new Float32Array(count * 3), rt = new Float32Array(count * 4), fid = new Float32Array(count);
+      for (let k = 0; k < count; k++) {
+        tr[k * 3] = (k - (count - 1) / 2) * spacing;
+        const a = k * 2.4;
+        rt.set([0, Math.sin(a / 2), 0, Math.cos(a / 2)], k * 4); // about the glTF up (y) axis
+        fid[k] = k * 37 + 11;
+      }
+      const raw = new Uint8Array(tr.byteLength + rt.byteLength + fid.byteLength);
+      raw.set(new Uint8Array(tr.buffer), 0);
+      raw.set(new Uint8Array(rt.buffer), tr.byteLength);
+      raw.set(new Uint8Array(fid.buffer), tr.byteLength + rt.byteLength);
+      g.buffers.push({ uri: `data:application/octet-stream;base64,${b64(raw)}`, byteLength: raw.byteLength });
+      const bi = g.buffers.length - 1;
+      const view = (o, l) => (g.bufferViews.push({ buffer: bi, byteOffset: o, byteLength: l }), g.bufferViews.length - 1);
+      const acc = (v, type, c) => (g.accessors.push({ bufferView: v, componentType: 5126, count: c, type }), g.accessors.length - 1);
+      const T = acc(view(0, tr.byteLength), 'VEC3', count);
+      const R = acc(view(tr.byteLength, rt.byteLength), 'VEC4', count);
+      const F = acc(view(tr.byteLength + rt.byteLength, fid.byteLength), 'SCALAR', count);
+      g.extensionsUsed = ['EXT_mesh_gpu_instancing', 'EXT_instance_features'];
+      g.nodes[0].extensions = { EXT_mesh_gpu_instancing: { attributes: { TRANSLATION: T, ROTATION: R, _FEATURE_ID_0: F } }, EXT_instance_features: { featureIds: [{ featureCount: 65536, attribute: 0 }] } };
+      return g;
+    }
+
+    const spacing = Number(q.get('spacing') || 20);
+    const loaded = [];
+    for (const [i, name] of names.entries()) {
+      const g = await instanced(name, copies, Number(q.get('cspacing') || 14));
+      const east = (i - (names.length - 1) / 2) * spacing;
+      const m = Cesium.Matrix4.multiply(enu, Cesium.Matrix4.fromTranslation(new Cesium.Cartesian3(east, 0, 0)), new Cesium.Matrix4());
+      // a unique basePath each: Cesium caches in-memory glTF by basePath
+      const model = await Cesium.Model.fromGltfAsync({ gltf: g, basePath: `../assets/models/trees/?m=${name}`, modelMatrix: m, customShader: shader, shadows: Cesium.ShadowMode.ENABLED });
+      scene.primitives.add(model);
+      loaded.push(model);
+      document.getElementById('l').textContent = `${names.join(', ')} · lod ${lod} · ${g.extras.triangles} triangles · h ${g.extras.height} m`;
+    }
+    const dist = Number(q.get('dist') || (names.length > 1 ? 110 : 32));
+    const h = Number(q.get('h') || (names.length > 1 ? 9 : 1.7));
+    const pitch = Number(q.get('pitch') || 6);
+    const look = Cesium.Matrix4.multiplyByPoint(enu, new Cesium.Cartesian3(0, 0, Number(q.get('ly') || 7)), new Cesium.Cartesian3());
+    const eye = Cesium.Matrix4.multiplyByPoint(enu, new Cesium.Cartesian3(0, -dist, h), new Cesium.Cartesian3());
+    const dir = Cesium.Cartesian3.normalize(Cesium.Cartesian3.subtract(look, eye, new Cesium.Cartesian3()), new Cesium.Cartesian3());
+    const up = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(eye);
+    viewer.camera.setView({ destination: eye, orientation: { direction: dir, up } });
+    if (q.has('pitch')) viewer.camera.lookUp(Cesium.Math.toRadians(pitch));
+    await new Promise((r) => {
+      const check = () => (loaded.every((m) => m.ready) ? r() : setTimeout(check, 200));
+      check();
+    });
+    window.app.ready = true;
+  </script>
+</body>
+</html>

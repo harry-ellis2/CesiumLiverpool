@@ -17,6 +17,21 @@
 //    Sampling in the browser (sampleHeightMostDetailed) had to download the
 //    most detailed tiles and took seconds per batch on weak GPUs;
 //  - when off, the collection, preRender listener and animation flag are gone.
+//
+// 3D models (setting traffic.models): vehicles near the camera are drawn as
+// low-poly glTF models from assets/models/vehicles/ instead of sprites:
+//  - each model file is one primitive with one material (one draw call), and
+//    every Model of a kind shares its geometry through Cesium's resource cache;
+//  - a fixed pool per kind, capped by traffic.modelCount. Models are created
+//    lazily up to the cap, then only reassigned between vehicles (modelMatrix
+//    updated in place every frame); the pool is destroyed when models or
+//    traffic are switched off;
+//  - every 250 ms the nearest vehicles within traffic.modelRange that are at
+//    least MODEL_MIN_PX long on screen get a model; the rest keep the sprite;
+//  - ONE CustomShader for all models: pure key colours in the vertex colours
+//    mark paint (replaced by each Model.color, so paint is per vehicle with no
+//    extra shader programs), glass, head/tail lights, beacons and signs. Lights
+//    are emissive at night (bloom picks them up) and beacons flash.
 
 import { fetchJson } from '../core/geo.js';
 
@@ -62,6 +77,111 @@ const TYPES = {
   bus: { label: 'Bus', color: '#17becf', L: 12, W: 2.55, speed: 0.85 },
   emergency: { label: 'Emergency vehicle', color: '#facc15', L: 5.8, W: 2.1, speed: 1.15 },
 };
+
+// ---------------------------------------------------------------------------
+// 3D models
+// ---------------------------------------------------------------------------
+
+const MODEL_DIR = 'assets/models/vehicles/';
+const MODEL_MIN_PX = 6; // smaller than this on screen: keep the sprite
+const MODEL_REASSIGN_MS = 250;
+const POOL_SLACK = 1.15; // pools may total this much over the cap, so the type mix can shift
+const TURN_BLEND = 4; // m either side of a polyline vertex where the heading is blended
+
+/** Model kinds. Files are built by tools/build-vehicles.mjs (X forward, Z up, metres). */
+const KINDS = {
+  hatch: { file: 'car-hatchback.glb', label: 'Hatchback' },
+  saloon: { file: 'car-saloon.glb', label: 'Saloon' },
+  suv: { file: 'car-suv.glb', label: 'SUV' },
+  cab: { file: 'taxi-black-cab.glb', label: 'Hackney cab' },
+  phv: { file: 'taxi-private-hire.glb', label: 'Private hire' },
+  van: { file: 'van.glb', label: 'Panel van' },
+  hgv: { file: 'hgv.glb', label: 'Articulated lorry' },
+  dd: { file: 'bus-double-decker.glb', label: 'Double-decker' },
+  sd: { file: 'bus-single-decker.glb', label: 'Single-decker' },
+  ambulance: { file: 'ambulance.glb', label: 'Ambulance' },
+  police: { file: 'police-car.glb', label: 'Police car' },
+};
+
+/** Which model kinds each simulated vehicle type can be, with weights. */
+const TYPE_KINDS = {
+  car: [['hatch', 0.42], ['saloon', 0.33], ['suv', 0.25]],
+  taxi: [['cab', 0.72], ['phv', 0.28]],
+  van: [['van', 1]],
+  hgv: [['hgv', 1]],
+  bus: [['dd', 0.6], ['sd', 0.4]],
+  emergency: [['ambulance', 0.55], ['police', 0.45]],
+};
+
+// Paint colours (sRGB) with weights, roughly the UK car colour mix.
+const CAR_PAINT = [
+  ['#5f636a', 9], ['#7c8188', 7], ['#3f4349', 7], ['#121316', 17], ['#eeeeec', 15], ['#b4b8bd', 10],
+  ['#1d3461', 6], ['#2f5ea8', 5], ['#0f1a33', 3], ['#a3161b', 6], ['#6b1016', 3], ['#2e4733', 2],
+  ['#d06d1c', 1.5], ['#e6c229', 0.8], ['#5a4636', 2], ['#3b2f4f', 1], ['#7a8a6a', 1],
+];
+const PAINT = {
+  hatch: CAR_PAINT,
+  saloon: CAR_PAINT,
+  suv: CAR_PAINT,
+  cab: [['#0d0e10', 70], ['#efefed', 12], ['#b4b8bd', 10], ['#5a1420', 8]],
+  phv: [['#eeeeec', 30], ['#b4b8bd', 30], ['#121316', 25], ['#5f636a', 15]],
+  van: [['#f2f2f0', 72], ['#b4b8bd', 10], ['#1d3461', 7], ['#a3161b', 4], ['#e6c229', 3], ['#2e4733', 4]],
+  hgv: [['#f2f2f0', 35], ['#a3161b', 15], ['#1d3461', 15], ['#2e4733', 10], ['#d06d1c', 10], ['#121316', 10], ['#e6c229', 5]],
+  dd: [['#00a19a', 45], ['#f2f2f0', 35], ['#f5c400', 20]], // Arriva aquamarine, Stagecoach white, LCR yellow
+  sd: [['#00a19a', 45], ['#f2f2f0', 35], ['#f5c400', 20]],
+  ambulance: [['#f2d500', 1]],
+  police: [['#f4f4f4', 1]],
+};
+
+function pickWeighted(list) {
+  let r = Math.random() * list.reduce((a, [, w]) => a + w, 0);
+  for (const [k, w] of list) if ((r -= w) <= 0) return k;
+  return list[0][0];
+}
+
+/**
+ * Fragment shader shared by every vehicle model. Key colours in the vertex
+ * colours (exact 0/1 channels; see tools/build-vehicles.mjs) select the part:
+ * magenta paint, red glass, cyan headlight, green tail light, blue beacon,
+ * yellow sign. Paint comes from the Model's color uniform (model_color, sRGB);
+ * the model colour stage itself is a no-op with MIX and a tiny blend amount.
+ */
+export const VEHICLE_FS = /* glsl */ `
+void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material)
+{
+    vec3 c = material.diffuse;
+    vec3 hi = step(vec3(0.99), c);
+    vec3 lo = step(c, vec3(0.01));
+    float isKey = step(0.5, (hi.x + lo.x) * (hi.y + lo.y) * (hi.z + lo.z));
+    if (isKey < 0.5) {
+    } else if (hi.x > 0.5 && lo.y > 0.5 && hi.z > 0.5) {   // paint
+        material.diffuse = czm_srgbToLinear(model_color.rgb);
+        material.roughness = 0.3;
+        material.specular = vec3(0.06);
+    } else if (hi.x > 0.5 && lo.y > 0.5 && lo.z > 0.5) {   // glass
+        material.diffuse = vec3(0.012, 0.016, 0.022);
+        material.roughness = 0.06;
+        material.specular = vec3(0.09);
+    } else if (lo.x > 0.5 && hi.y > 0.5 && hi.z > 0.5) {   // headlight
+        material.diffuse = vec3(0.75, 0.75, 0.72);
+        material.roughness = 0.15;
+        material.emissive = u_night * vec3(8.0, 7.4, 6.0);
+    } else if (lo.x > 0.5 && hi.y > 0.5 && lo.z > 0.5) {   // tail light
+        material.diffuse = vec3(0.32, 0.012, 0.01);
+        material.roughness = 0.2;
+        material.emissive = vec3(0.05, 0.0, 0.0) + u_night * vec3(4.5, 0.12, 0.06);
+    } else if (lo.x > 0.5 && lo.y > 0.5 && hi.z > 0.5) {   // blue beacon
+        material.diffuse = vec3(0.03, 0.06, 0.5);
+        material.emissive = u_flash * vec3(0.4, 1.0, 7.0) * (0.35 + 0.65 * u_night);
+    } else if (hi.x > 0.5 && hi.y > 0.5 && lo.z > 0.5) {   // sign / destination display
+        material.diffuse = vec3(0.8, 0.6, 0.12);
+        material.emissive = u_night * vec3(3.0, 2.0, 0.4);
+    }
+    // The scene light stays on after sunset; dim the bodywork to match the darkened city.
+    material.diffuse *= u_dim;
+    material.specular *= u_dim;
+}
+`;
 
 /** Traffic density (0..1) by local hour: quiet at night, peaks 7–9 and 16–18. */
 const DENSITY = [
@@ -202,7 +322,7 @@ function drawBody(g, type, x, y, w, h, flash) {
  * front and red tail-light glows behind, so the canvas has margins; the body
  * stays centred so the billboard position is still the vehicle centre.
  */
-function makeSprite(type, night, flash) {
+function makeSprite(type, night, flash, lightsOnly = false) {
   const t = TYPES[type];
   const beam = night ? Math.min(7, 2.5 + t.L * 0.4) : 0.15; // m margin front and back
   const side = night ? 0.9 : 0.15; // m margin each side
@@ -217,13 +337,15 @@ function makeSprite(type, night, flash) {
   const w = t.W * PX;
   const h = t.L * PX;
 
-  drawBody(g, type, x, y, w, h, flash);
-  if (night) {
+  if (!lightsOnly) drawBody(g, type, x, y, w, h, flash);
+  if (night && !lightsOnly) {
     // Darken the body only (source-atop keeps the transparent margins clear).
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = 'rgba(5,8,20,0.5)';
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.globalCompositeOperation = 'source-over';
+  }
+  if (night) {
     // Headlight beams.
     const beamLen = beam * PX;
     for (const fx of [0.22, 0.78]) {
@@ -239,13 +361,14 @@ function makeSprite(type, night, flash) {
       g.lineTo(cx - w * 0.42, y - beamLen);
       g.closePath();
       g.fill();
+      if (lightsOnly) continue; // the 3D model has its own glowing lamps
       g.fillStyle = '#fffbe8';
       g.beginPath();
       g.arc(cx, y + 2, Math.max(2, w * 0.09), 0, Math.PI * 2);
       g.fill();
     }
     // Tail lights with a soft red glow.
-    for (const fx of [0.18, 0.82]) {
+    for (const fx of lightsOnly ? [] : [0.18, 0.82]) {
       const cx = x + w * fx;
       const cy = y + h - 1;
       const glow = g.createRadialGradient(cx, cy, 0, cx, cy, w * 0.45);
@@ -256,7 +379,7 @@ function makeSprite(type, night, flash) {
       g.fillStyle = '#ff2a1f';
       g.fillRect(cx - w * 0.09, cy - 2, w * 0.18, 3);
     }
-    if (type === 'emergency') {
+    if (type === 'emergency' && !lightsOnly) {
       const glow = g.createRadialGradient(x + w / 2, y + h * 0.42, 0, x + w / 2, y + h * 0.42, w);
       glow.addColorStop(0, flash ? 'rgba(60,130,255,0.7)' : 'rgba(255,60,60,0.7)');
       glow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -264,7 +387,7 @@ function makeSprite(type, night, flash) {
       g.fillRect(0, 0, canvas.width, canvas.height);
     }
   }
-  return { id: `traffic-${type}-${night ? 'n' : 'd'}${flash ? 1 : 0}`, canvas, wM, hM };
+  return { id: `traffic-${type}-${night ? 'n' : 'd'}${flash ? 1 : 0}${lightsOnly ? 'L' : ''}`, canvas, wM, hM };
 }
 
 // ---------------------------------------------------------------------------
@@ -383,8 +506,12 @@ export default {
     const { Cesium, viewer, scene, settings, ui, events, render, env } = ctx;
     const { Cartesian3, Cartographic } = Cesium;
 
-    settings.define('traffic.enabled', false, { presets: { low: false, medium: false, high: true } });
-    settings.define('traffic.count', 400, { presets: { low: 0, medium: 150, high: 400 } });
+    settings.define('traffic.enabled', true, { resetBefore: 2 });
+    settings.define('traffic.count', 400, { presets: { low: 100, medium: 150, high: 400, ultra: 900 } });
+    // 3D models near the camera: on/off, how many at most, and out to what distance.
+    settings.define('traffic.models', true, { presets: { low: false, medium: true, high: true, ultra: true } });
+    settings.define('traffic.modelCount', 150, { presets: { low: 0, medium: 40, high: 150, ultra: 1500 } });
+    settings.define('traffic.modelRange', 800, { presets: { low: 250, medium: 350, high: 800, ultra: 3000 } });
     settings.define('traffic.speed', 1);
     settings.define('traffic.playing', true);
 
@@ -394,8 +521,14 @@ export default {
       hint: 'Simulated vehicles on the major roads near the camera',
     });
     sec.toggle('Play', 'traffic.playing', { hint: 'Pause or resume the simulation' });
-    sec.slider('Max vehicles', 'traffic.count', { min: 0, max: 1000, step: 10, cost: 'medium', hint: 'At rush hour. Fewer at quiet times.' });
+    sec.slider('Max vehicles', 'traffic.count', { min: 0, max: 1500, step: 10, cost: 'medium', hint: 'At rush hour. Fewer at quiet times.' });
     sec.slider('Simulation speed', 'traffic.speed', { min: 0.25, max: 4, step: 0.25, format: (v) => `${v}×` });
+    sec.toggle('3D vehicle models', 'traffic.models', {
+      cost: 'high',
+      hint: 'Real 3D cars, black cabs, double-deckers, vans and lorries near the camera (sprites further away)',
+    });
+    sec.slider('Max 3D models', 'traffic.modelCount', { min: 0, max: 1500, step: 10, cost: 'high', hint: 'The nearest vehicles get a 3D model, up to this many' });
+    sec.slider('3D model distance', 'traffic.modelRange', { min: 100, max: 3000, step: 50, format: (v) => `${v} m`, hint: 'Vehicles further away than this are drawn as sprites' });
     const statsRow = sec.note('Density follows the time of day (rush hours 7–9 and 16–18). Use the Time & Lighting hour slider to scrub through the day.');
     const statsEl = statsRow.firstChild;
     const defaultNote = statsEl.textContent;
@@ -421,12 +554,174 @@ export default {
     let hidden = false; // camera too high
     let selected = null;
     const sprites = new Map();
-    const scratch = { p: new Cartesian3(), f: new Cartesian3(), l: new Cartesian3(), v: new Cartesian3(), eye: new Cartesian3() };
+    const scratch = { p: new Cartesian3(), f: new Cartesian3(), l: new Cartesian3(), u: new Cartesian3(), v: new Cartesian3(), eye: new Cartesian3() };
 
-    function sprite(type, isNight, isFlash) {
-      const k = `${type}${isNight ? 'n' : 'd'}${isFlash ? 1 : 0}`;
-      if (!sprites.has(k)) sprites.set(k, makeSprite(type, isNight, isFlash));
+    function sprite(type, isNight, isFlash, lightsOnly = false) {
+      const k = `${type}${isNight ? 'n' : 'd'}${isFlash ? 1 : 0}${lightsOnly ? 'L' : ''}`;
+      if (!sprites.has(k)) sprites.set(k, makeSprite(type, isNight, isFlash, lightsOnly));
       return sprites.get(k);
+    }
+
+    // ---- 3D model pool ----
+    // pools[kind] = [{ model, kind, v, ready, mat }]; a slot's vehicle v is null when idle.
+
+    let modelLayer = null; // PrimitiveCollection holding every vehicle model
+    let pools = {};
+    let poolSize = 0; // models created (including loading ones)
+    let modelsShown = 0;
+    let lastAssignAt = 0;
+    const slotOf = new Map(); // Model -> slot (picking)
+    let vehicleShader = null;
+    const modelColor = new Cesium.Color();
+
+    /** Brightness for model bodywork: 1 by day, falling to 0.2 at night (twilight in between). */
+    const dayLight = () => {
+      const el = env.sunElevationDeg;
+      if (el === undefined) return env.isNight ? 0.2 : 1;
+      return Math.min(1, Math.max(0.2, 0.2 + (0.8 * (el + 6)) / 12));
+    };
+    const modelsWanted = () => settings.get('traffic.models') && settings.get('traffic.modelCount') > 0;
+    const shadowMode = () => (settings.get('lighting.shadows') ? Cesium.ShadowMode.ENABLED : Cesium.ShadowMode.DISABLED);
+
+    function ensureModelLayer() {
+      if (modelLayer) return;
+      vehicleShader ??= new Cesium.CustomShader({
+        uniforms: {
+          u_night: { type: Cesium.UniformType.FLOAT, value: night ? 1 : 0 },
+          u_flash: { type: Cesium.UniformType.FLOAT, value: 0 },
+          u_dim: { type: Cesium.UniformType.FLOAT, value: dayLight() },
+        },
+        fragmentShaderText: VEHICLE_FS,
+      });
+      modelLayer = scene.primitives.add(new Cesium.PrimitiveCollection());
+    }
+
+    function destroyModels() {
+      for (const v of vehicles) v.slot = null;
+      if (modelLayer) scene.primitives.remove(modelLayer); // destroys the models
+      modelLayer = null;
+      pools = {};
+      poolSize = 0;
+      modelsShown = 0;
+      slotOf.clear();
+    }
+
+    function createSlot(kind) {
+      const slot = { model: null, kind, v: null, ready: false, mat: new Cesium.Matrix4() };
+      (pools[kind] ??= []).push(slot);
+      poolSize++;
+      const layer = modelLayer;
+      Cesium.Model.fromGltfAsync({
+        url: MODEL_DIR + KINDS[kind].file,
+        upAxis: Cesium.Axis.Z,
+        forwardAxis: Cesium.Axis.X,
+        show: false,
+        customShader: vehicleShader,
+        color: Cesium.Color.WHITE,
+        colorBlendMode: Cesium.ColorBlendMode.MIX,
+        colorBlendAmount: 0.0001, // keeps model_color for the shader without tinting
+        shadows: shadowMode(),
+        // A dynamic environment map per model would re-render the sky for every vehicle.
+        environmentMapOptions: { enabled: false },
+        releaseGltfJson: true,
+      })
+        .then((model) => {
+          if (slot.dropped || layer !== modelLayer || layer.isDestroyed()) return model.destroy();
+          slot.model = model;
+          slotOf.set(model, slot);
+          layer.add(model);
+          model.readyEvent.addEventListener(() => {
+            slot.ready = true;
+            render.request();
+          });
+          if (slot.v) paintSlot(slot);
+        })
+        .catch((err) => {
+          console.warn(`[traffic] could not load ${KINDS[kind].file}`, err);
+          slot.failed = true;
+        });
+      return slot;
+    }
+
+    function paintSlot(slot) {
+      if (!slot.model || !slot.v) return;
+      slot.model.color = Cesium.Color.fromCssColorString(slot.v.paint, modelColor);
+    }
+
+    function releaseSlot(v) {
+      const slot = v.slot;
+      if (!slot) return;
+      slot.v = null;
+      if (slot.model) slot.model.show = false;
+      v.slot = null;
+    }
+
+    /** Give v an idle model of its kind, creating one if the pool has room. */
+    function assignSlot(v, cap) {
+      const pool = pools[v.kind] || [];
+      let slot = pool.find((s) => !s.v && !s.failed);
+      if (!slot) {
+        if (poolSize >= Math.ceil(cap * POOL_SLACK)) return false;
+        slot = createSlot(v.kind);
+      }
+      slot.v = v;
+      v.slot = slot;
+      paintSlot(slot);
+      return true;
+    }
+
+    /** Remove models beyond the cap (when the cap is lowered), idle ones first. */
+    function trimModels(cap) {
+      const max = Math.ceil(cap * POOL_SLACK);
+      if (poolSize <= max) return;
+      const all = Object.values(pools).flat().sort((x, y) => !!x.v - !!y.v);
+      for (const s of all) {
+        if (poolSize <= max) break;
+        if (s.v) releaseSlot(s.v);
+        if (s.model) {
+          slotOf.delete(s.model);
+          modelLayer?.remove(s.model); // destroys it
+        }
+        s.dropped = true; // a model still loading is destroyed when it arrives
+        const pool = pools[s.kind];
+        pool.splice(pool.indexOf(s), 1);
+        poolSize--;
+      }
+    }
+
+    /** Hand models to the nearest vehicles (called every MODEL_REASSIGN_MS). */
+    const ranked = [];
+    function assignModels() {
+      if (!modelsWanted()) return;
+      ensureModelLayer();
+      const cap = settings.get('traffic.modelCount');
+      const range = settings.get('traffic.modelRange');
+      ranked.length = 0;
+      for (const v of vehicles) {
+        if (!v.active) continue;
+        if (!v.visible) {
+          if (v.slot) releaseSlot(v);
+          continue;
+        }
+        // Hysteresis: vehicles that already have a model keep it a little longer.
+        const d = v.slot ? v.dist * 0.85 : v.dist;
+        if (d < range && v.px * (v.slot ? 1.3 : 1) >= MODEL_MIN_PX && !v.dying) {
+          v.rank = d;
+          ranked.push(v);
+        } else if (v.slot) releaseSlot(v);
+      }
+      if (ranked.length > cap) {
+        ranked.sort((a, b) => a.rank - b.rank);
+        for (let i = cap; i < ranked.length; i++) if (ranked[i].slot) releaseSlot(ranked[i]);
+        ranked.length = cap;
+      }
+      for (const v of ranked) if (!v.slot) assignSlot(v, cap);
+    }
+
+    function applyModelShadows() {
+      const mode = shadowMode();
+      for (const pool of Object.values(pools)) for (const s of pool) if (s.model) s.model.shadows = mode;
+      render.request();
     }
 
     // ---- ground ----
@@ -628,6 +923,9 @@ export default {
       }
       v.active = true;
       v.type = pickType(e.k, env.hour ?? 12);
+      v.kind = pickWeighted(TYPE_KINDS[v.type]);
+      v.paint = pickWeighted(PAINT[v.kind]);
+      v.visible = false;
       v.drive = 0.85 + Math.random() * 0.25; // how keen the driver is
       v.lane = Math.floor(Math.random() * e.lanes);
       v.alpha = 0;
@@ -645,6 +943,8 @@ export default {
       if (!v.active) return;
       v.active = false;
       v.b.show = false;
+      v.visible = false;
+      releaseSlot(v);
       active--;
       if (selected === v) selected = null;
     }
@@ -717,10 +1017,12 @@ export default {
       const cam = scene.camera.positionWC;
       const fovy = scene.camera.frustum.fovy || 1;
       const pxPerM = scene.canvas.clientHeight / (2 * Math.tan(fovy / 2)); // at 1 m distance
-      const { p, f, l, v: view } = scratch;
+      const { p, f, l, u, v: view } = scratch;
       const r2 = (focus.radius * 1.15) ** 2;
+      let shown = 0;
       for (const v of vehicles) {
         if (!v.active) continue;
+        v.visible = false;
         const e = v.e;
         // Fade in after spawning, fade out when leaving the network.
         if (v.dying) {
@@ -733,6 +1035,7 @@ export default {
         if (e.epoch !== groundEpoch) prepareEdge(e);
         if (!e.drawable) {
           v.b.show = false;
+          if (v.slot?.model) v.slot.model.show = false;
           continue;
         }
         // Segment containing the distance along the edge (a -> b).
@@ -746,12 +1049,51 @@ export default {
         const P = e.pos;
         const j = i * 3;
         const d = v.dir;
-        f.x = e.fwd[j] * d;
-        f.y = e.fwd[j + 1] * d;
-        f.z = e.fwd[j + 2] * d;
-        l.x = e.left[j] * d;
-        l.y = e.left[j + 1] * d;
-        l.z = e.left[j + 2] * d;
+        f.x = e.fwd[j];
+        f.y = e.fwd[j + 1];
+        f.z = e.fwd[j + 2];
+        l.x = e.left[j];
+        l.y = e.left[j + 1];
+        l.z = e.left[j + 2];
+        // Blend the heading with the neighbouring segment near a vertex, so
+        // models turn smoothly instead of snapping at each polyline corner.
+        const segLen = s[i + 1] - s[i];
+        const toEnd = (1 - t) * segLen;
+        const fromStart = t * segLen;
+        let k = -1;
+        let w = 0;
+        if (toEnd < TURN_BLEND && i < s.length - 2) {
+          k = (i + 1) * 3;
+          w = 0.5 * (1 - toEnd / TURN_BLEND);
+        } else if (fromStart < TURN_BLEND && i > 0) {
+          k = (i - 1) * 3;
+          w = 0.5 * (1 - fromStart / TURN_BLEND);
+        }
+        if (k >= 0) {
+          f.x += (e.fwd[k] - f.x) * w;
+          f.y += (e.fwd[k + 1] - f.y) * w;
+          f.z += (e.fwd[k + 2] - f.z) * w;
+          l.x += (e.left[k] - l.x) * w;
+          l.y += (e.left[k + 1] - l.y) * w;
+          l.z += (e.left[k + 2] - l.z) * w;
+          // A polyline that doubles back would cancel out: use the segment itself.
+          if (Cartesian3.magnitudeSquared(f) < 0.1 || Cartesian3.magnitudeSquared(l) < 0.1) {
+            Cartesian3.fromElements(e.fwd[j], e.fwd[j + 1], e.fwd[j + 2], f);
+            Cartesian3.fromElements(e.left[j], e.left[j + 1], e.left[j + 2], l);
+          }
+        }
+        Cartesian3.multiplyByScalar(f, d, f);
+        Cartesian3.multiplyByScalar(l, d, l);
+        Cartesian3.normalize(f, f);
+        // Orthonormal frame: up = forward x left (follows the road slope), left = up x forward.
+        Cartesian3.cross(f, l, u);
+        if (Cartesian3.magnitudeSquared(u) < 1e-6) {
+          v.b.show = false; // degenerate frame (should not happen)
+          if (v.slot?.model) v.slot.model.show = false;
+          continue;
+        }
+        Cartesian3.normalize(u, u);
+        Cartesian3.cross(u, f, l);
         p.x = P[j] + (P[j + 3] - P[j]) * t + l.x * v.offset;
         p.y = P[j + 1] + (P[j + 4] - P[j + 1]) * t + l.y * v.offset;
         p.z = P[j + 2] + (P[j + 5] - P[j + 2]) * t + l.z * v.offset;
@@ -759,25 +1101,67 @@ export default {
           despawn(v); // drifted out of the simulated area: recycle near the camera
           continue;
         }
+        Cartesian3.subtract(p, cam, view);
+        const dist = Cartesian3.magnitude(view) || 1;
+        Cartesian3.divideByScalar(view, dist, view);
+        const px = (TYPES[v.type].L * pxPerM) / dist;
+        v.visible = true;
+        v.dist = dist;
+        v.px = px;
+        const b = v.b;
+
+        // 3D model: once loaded and faded in, it replaces the sprite.
+        const slot = v.slot;
+        if (slot && slot.ready && v.alpha > 0.5) {
+          const m = slot.mat;
+          m[0] = f.x; m[1] = f.y; m[2] = f.z; m[3] = 0;
+          m[4] = l.x; m[5] = l.y; m[6] = l.z; m[7] = 0;
+          m[8] = u.x; m[9] = u.y; m[10] = u.z; m[11] = 0;
+          m[12] = p.x - u.x * LIFT; m[13] = p.y - u.y * LIFT; m[14] = p.z - u.z * LIFT; m[15] = 1;
+          slot.model.modelMatrix = m;
+          slot.model.show = true;
+          shown++;
+          if (!night) {
+            b.show = false;
+            continue;
+          }
+          // Night: keep a lights-only sprite for the headlight beams on the road.
+          const spr = sprite(v.type, true, false, true);
+          if (v.spriteKey !== spr.id) {
+            b.setImage(spr.id, spr.canvas);
+            v.spriteKey = spr.id;
+          }
+          const kf = Math.max(0.3, Math.sqrt(Math.max(0, 1 - Cartesian3.dot(view, f) ** 2)));
+          const kl = Math.max(0.3, Math.sqrt(Math.max(0, 1 - Cartesian3.dot(view, l) ** 2)));
+          b.position = p;
+          b.alignedAxis = f;
+          scratch.eye.z = 0;
+          b.eyeOffset = scratch.eye;
+          b.width = spr.wM * kl;
+          b.height = spr.hM * kf;
+          if (b.color.alpha !== 1) {
+            v.color.alpha = 1;
+            b.color = v.color;
+          }
+          b.show = true;
+          continue;
+        }
+        if (slot?.model) slot.model.show = false;
+
         // Sprite variant (day/night, emergency lights flashing).
         const spr = sprite(v.type, night, v.type === 'emergency' && flash);
         if (v.spriteKey !== spr.id) {
-          v.b.setImage(spr.id, spr.canvas);
+          b.setImage(spr.id, spr.canvas);
           v.spriteKey = spr.id;
           v.sprite = spr;
         }
         // Fake ground perspective: shrink each axis by how much it points at the camera.
-        Cartesian3.subtract(p, cam, view);
-        const dist = Cartesian3.magnitude(view) || 1;
-        Cartesian3.divideByScalar(view, dist, view);
         const df = Cartesian3.dot(view, f);
         const dl = Cartesian3.dot(view, l);
         const kf = Math.max(0.3, Math.sqrt(Math.max(0, 1 - df * df)));
         const kl = Math.max(0.3, Math.sqrt(Math.max(0, 1 - dl * dl)));
         // Keep far vehicles a few pixels long so they read as dots.
-        const px = (TYPES[v.type].L * pxPerM) / dist;
         const grow = px < MIN_PX ? Math.min(8, MIN_PX / px) : 1;
-        const b = v.b;
         b.position = p;
         b.alignedAxis = f;
         // Pull the sprite towards the camera a little (more when far away) so the
@@ -792,6 +1176,7 @@ export default {
         }
         b.show = true;
       }
+      modelsShown = shown;
     }
 
     // ---- per-frame driver ----
@@ -807,6 +1192,7 @@ export default {
         lastFocusAt = now;
       }
       collection.show = !hidden;
+      if (modelLayer) modelLayer.show = !hidden;
       const playing = settings.get('traffic.playing');
       if (hidden) {
         render.setAnimating('traffic', false);
@@ -840,6 +1226,7 @@ export default {
       if (now - lastFlashAt > 300) {
         flash = !flash;
         lastFlashAt = now;
+        vehicleShader?.setUniform('u_flash', flash ? 1 : 0);
       }
       if (playing && dtReal > 0) {
         // Rush hour: traffic is slower.
@@ -852,12 +1239,16 @@ export default {
         }
       }
       updateBillboards(playing ? dtReal : 1); // paused: no fades, show/remove at once
+      if (now - lastAssignAt > MODEL_REASSIGN_MS) {
+        lastAssignAt = now;
+        assignModels(); // takes effect next frame
+      }
 
       if (now - lastStatsAt > 1000) {
         lastStatsAt = now;
         const hh = Math.floor(hour);
         const mm = String(Math.floor((hour - hh) * 60)).padStart(2, '0');
-        statsEl.textContent = `${active} vehicles · ${Math.round(density * 100)}% density at ${hh}:${mm}`;
+        statsEl.textContent = `${active} vehicles${modelLayer ? ` (${modelsShown} in 3D)` : ''} · ${Math.round(density * 100)}% density at ${hh}:${mm}`;
         if (selected) updateCard();
       }
     }
@@ -888,9 +1279,14 @@ export default {
       el.textContent = `${Math.round(selected.v * 3.6)} km/h`;
     }
     events.on('pick', (picked) => {
-      if (!collection || !picked || picked.collection !== collection || !picked.id?.active) return;
-      selected = picked.id;
-      cardBody = ui.showInfo({ title: TYPES[selected.type].label, html: cardHtml(selected) });
+      if (!collection || !picked) return;
+      let v = null;
+      if (picked.collection === collection) v = picked.id;
+      else if (picked.primitive && slotOf.has(picked.primitive)) v = slotOf.get(picked.primitive).v;
+      if (!v?.active) return;
+      selected = v;
+      const title = TYPES[v.type].label + (v.slot ? ` · ${KINDS[v.kind].label}` : '');
+      cardBody = ui.showInfo({ title, html: cardHtml(v) });
     });
 
     // ---- on / off ----
@@ -905,6 +1301,8 @@ export default {
 
     function onTime() {
       night = !!env.isNight;
+      vehicleShader?.setUniform('u_night', night ? 1 : 0);
+      vehicleShader?.setUniform('u_dim', dayLight());
       render.request();
     }
     let offTime = null;
@@ -923,10 +1321,11 @@ export default {
         }
         if (!settings.get('traffic.enabled') || collection) return; // toggled off while loading
         collection = scene.primitives.add(new Cesium.BillboardCollection());
+        collection.keepInFirstPerson = true; // vehicle sprites stay visible in web-slinging mode
         lastFrame = 0;
         lastFocusAt = 0;
         nearDirty = true;
-        night = !!env.isNight;
+        onTime();
         offTime = events.on('env:time', onTime);
         removePreRender = scene.preRender.addEventListener(tick);
         ui.legend('traffic', {
@@ -938,6 +1337,7 @@ export default {
         removePreRender = null;
         offTime?.();
         offTime = null;
+        destroyModels();
         if (collection) scene.primitives.remove(collection); // destroys it
         collection = null;
         vehicles = [];
@@ -955,6 +1355,23 @@ export default {
       trimPool(n);
       render.request();
     });
+    settings.onChange('traffic.models', (on) => {
+      if (on && settings.get('traffic.modelCount') === 0) settings.set('traffic.modelCount', 40);
+      if (!modelsWanted()) destroyModels();
+      lastAssignAt = 0;
+      render.request();
+    });
+    settings.onChange('traffic.modelCount', (n) => {
+      if (!modelsWanted()) destroyModels();
+      else trimModels(n);
+      lastAssignAt = 0;
+      render.request();
+    });
+    settings.onChange('traffic.modelRange', () => {
+      lastAssignAt = 0;
+      render.request();
+    });
+    settings.onChange('lighting.shadows', applyModelShadows);
     settings.onChange('traffic.playing', (p) => {
       if (!p) render.setAnimating('traffic', false);
       lastFrame = 0;

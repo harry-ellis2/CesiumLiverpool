@@ -1,0 +1,74 @@
+{
+ "comment": "Tree positions and the scanned-tree removal grids for js/features/trees.js, built by tools/build-trees.mjs from the 3D tiles (canopy height model) and OpenStreetMap (natural=tree, tree_row, wood, forest, parks). Frame = data/flood_dem.json (east/north tangent plane at origin; heights are WGS84 ellipsoid heights h = up + e^2*inv2N + n^2*inv2M). See the header of tools/build-trees.mjs for the binary layout of trees.bin.gz.",
+ "origin": {
+  "lon": -2.9552,
+  "lat": 53.4017,
+  "height": 0
+ },
+ "curvature": {
+  "inv2N": 7.822348873278368e-8,
+  "inv2M": 7.841088033693609e-8
+ },
+ "extent": {
+  "x0": -9450,
+  "y0": -9075,
+  "width": 18900,
+  "height": 18150
+ },
+ "species": [
+  "broadleaf",
+  "street",
+  "conifer",
+  "oak"
+ ],
+ "flags": {
+  "osm": 1,
+  "chm": 2,
+  "fill": 4,
+  "row": 8
+ },
+ "trees": {
+  "offset": 0,
+  "count": 145549,
+  "stride": 12,
+  "block": 250
+ },
+ "ground": {
+  "offset": 1746588,
+  "nx": 756,
+  "ny": 726,
+  "cell": 25,
+  "x0": -9450,
+  "y0": -9075,
+  "encoding": "int16 dm, row delta"
+ },
+ "mask": {
+  "offset": 2844300,
+  "nx": 3780,
+  "ny": 3630,
+  "cell": 5,
+  "x0": -9450,
+  "y0": -9075,
+  "rowBytes": 473,
+  "planes": 2
+ },
+ "stats": {
+  "species": {
+   "broadleaf": 77391,
+   "street": 50651,
+   "conifer": 9633,
+   "oak": 7874
+  },
+  "sources": {
+   "osm": 6056,
+   "chm": 105850,
+   "fill": 33865,
+   "row": 2546
+  },
+  "maskCells": 2854913,
+  "roughnessThreshold": 1.42,
+  "tiles": 0,
+  "triangles": 0
+ },
+ "built": "2026-12-07"
+}

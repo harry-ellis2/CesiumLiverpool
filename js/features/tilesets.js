@@ -23,13 +23,17 @@ export default {
     for (const d of TILESET_DEFS) settings.define(`tiles.${d.id}`, false);
     settings.define('terrain.enabled', false);
     // Screen-space error: higher = coarser tiles, fewer downloads, faster.
-    settings.define('tiles.sse', 16, { presets: { low: 32, medium: 16, high: 8 } });
+    settings.define('tiles.sse', 16, { presets: { low: 32, medium: 16, high: 8, ultra: 2 } });
     // GPU memory budget for tiles in MB.
-    settings.define('tiles.cacheMB', 512, { presets: { low: 256, medium: 512, high: 1024 } });
+    settings.define('tiles.cacheMB', 512, { presets: { low: 256, medium: 512, high: 1024, ultra: 4096 } });
     // Skip intermediate LODs: loads faster and uses less memory, at the cost of some popping.
-    settings.define('tiles.skipLod', false, { presets: { low: true, medium: false, high: false } });
-    // Foveated loading: prioritise tiles at the centre of the screen.
-    settings.define('tiles.foveated', true);
+    settings.define('tiles.skipLod', false, { presets: { low: true, medium: false, high: false, ultra: false } });
+    // Foveated loading: prioritise tiles at the centre of the screen (Ultra loads the edges at full detail too).
+    settings.define('tiles.foveated', true, { presets: { low: true, medium: true, high: true, ultra: false } });
+    // Load sibling tiles too, so detail is already there when the camera turns.
+    settings.define('tiles.loadSiblings', false, { presets: { low: false, medium: false, high: false, ultra: true } });
+    // Lower detail towards the horizon (Ultra keeps full detail into the distance).
+    settings.define('tiles.dynamicSse', true, { presets: { low: true, medium: true, high: true, ultra: false } });
     settings.define('tiles.loadWhileMoving', true, { presets: { low: false, medium: true, high: true } });
 
     const loaded = new Map(); // id -> tileset
@@ -44,13 +48,13 @@ export default {
       tileset.skipScreenSpaceErrorFactor = 16;
       tileset.skipLevels = 1;
       tileset.immediatelyLoadDesiredLevelOfDetail = false;
-      tileset.loadSiblings = false;
+      tileset.loadSiblings = !!settings.get('tiles.loadSiblings');
       tileset.foveatedScreenSpaceError = settings.get('tiles.foveated');
       tileset.cullRequestsWhileMoving = !settings.get('tiles.loadWhileMoving');
-      tileset.dynamicScreenSpaceError = true;
+      tileset.dynamicScreenSpaceError = !!settings.get('tiles.dynamicSse');
       tileset.preferLeaves = false;
     }
-    for (const key of ['tiles.sse', 'tiles.cacheMB', 'tiles.skipLod', 'tiles.foveated', 'tiles.loadWhileMoving']) {
+    for (const key of ['tiles.sse', 'tiles.cacheMB', 'tiles.skipLod', 'tiles.foveated', 'tiles.loadWhileMoving', 'tiles.loadSiblings', 'tiles.dynamicSse']) {
       settings.onChange(key, () => {
         for (const ts of loaded.values()) applyQuality(ts);
         render.request();
@@ -86,9 +90,12 @@ export default {
       format: (v) => `${v}px`,
       hint: 'Lower = sharper but slower. 16 is Cesium’s default.',
     });
-    perf.slider('Tile memory budget', 'tiles.cacheMB', { min: 128, max: 2048, step: 64, unit: 'MB' });
+    perf.slider('Tile memory budget', 'tiles.cacheMB', { min: 128, max: 8192, step: 128, unit: 'MB' });
     perf.toggle('Skip levels of detail (faster loading)', 'tiles.skipLod');
     perf.toggle('Load tiles while camera moves', 'tiles.loadWhileMoving', { cost: 'low' });
+    perf.toggle('Prioritise the screen centre (foveated)', 'tiles.foveated', { hint: 'Load the middle of the view first; off = full detail to the edges straight away' });
+    perf.toggle('Preload neighbouring tiles', 'tiles.loadSiblings', { cost: 'medium', hint: 'Also load the tiles next to the visible ones, so turning the camera shows detail at once' });
+    perf.toggle('Less detail towards the horizon', 'tiles.dynamicSse', { hint: 'Coarser tiles far away (Cesium dynamic screen-space error). Off = full detail into the distance, many more tiles.' });
 
     // ---- loading ----
     async function setTileset(def, on) {

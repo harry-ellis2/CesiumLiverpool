@@ -66,6 +66,11 @@ async function main() {
     msaaSamples: 1,
   });
   viewer.scene.globe.depthTestAgainstTerrain = true;
+  // Roads, trees, street lamps, moorings, transit and map layers all come from
+  // OpenStreetMap (ODbL), so credit it once for the whole app ("Data attribution").
+  viewer.creditDisplay.addStaticCredit(
+    new Cesium.Credit('<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'),
+  );
   viewer.scene.debugShowFramesPerSecond = false;
 
   render.init(viewer);
@@ -121,6 +126,37 @@ async function main() {
         this.active = null;
         this._onRelease = null;
         events.emit('tool:changed', null);
+      },
+    },
+    /**
+     * Extra pieces for the photogrammetry tileset CustomShader, which
+     * lighting.js owns and rebuilds whenever parts change. A part is
+     *   { uniforms: { u_name: { type: Cesium.UniformType.X, value } },
+     *     declarations: 'GLSL functions placed before fragmentMain',
+     *     glsl: 'GLSL run at the start of fragmentMain (may change material, read fsInput, discard)',
+     *     vertexDeclarations: 'GLSL functions placed before vertexMain' (optional),
+     *     vertexGlsl: 'GLSL run inside vertexMain (may change vsOutput.positionMC, read vsInput)' (optional) }
+     * A vertex shader is only added while some part has vertexGlsl.
+     * Use setUniform() for per-frame changes (no rebuild). set() with the same
+     * GLSL and uniform names/types does not rebuild either (changed uniform
+     * values, textures included, are pushed with setUniform). After a rebuild
+     * lighting.js destroys the old CustomShader once the tiles have moved to
+     * the new one, which frees its texture uniforms.
+     */
+    tileShader: {
+      parts: new Map(),
+      current: null, // the live Cesium.CustomShader (set by lighting.js), or null
+      set(id, part) {
+        this.parts.set(id, { id, ...part });
+        events.emit('tileshader:changed');
+      },
+      remove(id) {
+        if (this.parts.delete(id)) events.emit('tileshader:changed');
+      },
+      setUniform(name, value) {
+        for (const p of this.parts.values()) if (p.uniforms?.[name]) p.uniforms[name].value = value;
+        this.current?.setUniform(name, value);
+        render.request();
       },
     },
     Cesium,

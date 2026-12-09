@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Web-slinging arms preview</title>
+  <!-- Preview of the first-person web-slinging arms (js/features/webswing/viewmodel.js).
+       Open http://localhost:8000/tools/webswing-preview.html  (?view=close for an outside view of the right arm). -->
+  <script type="importmap">
+    { "imports": { "three": "../vendor/three/build/three.module.min.js", "three/addons/": "../vendor/three/examples/jsm/" } }
+  </script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #222; font: 13px system-ui, sans-serif; color: #ddd; }
+    #grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; height: 100%; gap: 2px; }
+    .cell { position: relative; background: linear-gradient(#8fa6bf, #c9d3dc 55%, #6c6a66 56%, #4b4a48); overflow: hidden; }
+    .cell span { position: absolute; left: 8px; top: 6px; z-index: 5; background: rgba(0,0,0,.5); padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div id="grid"></div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { createViewModel } from '../js/features/webswing/viewmodel.js';
+    const close = new URLSearchParams(location.search).get('view') === 'close';
+    const scenes = [
+      { label: 'rest', modes: ['rest', 'rest'] },
+      { label: 'run (pumping)', modes: ['run', 'run'] },
+      { label: 'web: right hand on an anchor up-right, left in the air', modes: ['air', 'web'], target: new THREE.Vector3(6, 9, -20) },
+      { label: 'web: both hands, just fired', modes: ['web', 'web'], target: new THREE.Vector3(0, 6, -25), fired: true },
+    ];
+    const grid = document.getElementById('grid');
+    for (const sc of scenes) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.innerHTML = `<span>${sc.label}</span>`;
+      grid.append(cell);
+      const vm = createViewModel(cell);
+      const steps = 90;
+      for (let i = 0; i < steps; i++) {
+        vm.animate(1 / 60, {
+          arms: sc.modes.map((mode, k) => ({
+            mode,
+            target: sc.target ? sc.target.clone().setX(sc.target.x * (k === 0 && sc.modes[0] === 'web' ? -1 : 1)) : null,
+            tension: 0.6,
+            fired: !!sc.fired && i === steps - 4,
+            released: false,
+            ready: true,
+          })),
+          runPhase: i * 0.15,
+          look: { dx: 0, dy: 0 },
+          bob: 0,
+        });
+      }
+      if (sc.target) {
+        for (let k = 0; k < 2; k++) {
+          if (sc.modes[k] !== 'web') continue;
+          const a = vm.nozzle(k, new THREE.Vector3());
+          const t = sc.target.clone().setX(sc.target.x * (k === 0 && sc.modes[0] === 'web' ? -1 : 1));
+          const pts = [];
+          for (let j = 0; j <= 12; j++) pts.push(a.clone().lerp(t, (j / 12) * 0.15));
+          vm.setNearWeb(k, pts, 1);
+        }
+      }
+      if (close) {
+        const { camera } = vm.debug;
+        vm.render({ fovy: 1.0, width: cell.clientWidth, height: cell.clientHeight, pixelRatio: 1 }, { sunDir: [0.4, 0.8, 0.3], day: 1, cloud: 0.2 });
+        camera.position.set(0.55, -0.05, -0.55);
+        camera.lookAt(0.12, -0.25, -0.45);
+        camera.updateMatrixWorld();
+        vm.debug.renderer.render(vm.debug.scene, camera);
+      } else {
+        vm.render({ fovy: 1.0, width: cell.clientWidth, height: cell.clientHeight, pixelRatio: 1 }, { sunDir: [0.4, 0.8, 0.3], day: 1, cloud: 0.2 });
+      }
+    }
+    window.app = { ready: true, render: { request() {} } };
+  </script>
+</body>
+</html>

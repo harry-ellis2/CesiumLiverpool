@@ -147,6 +147,45 @@ class Section {
   }
 }
 
+/**
+ * Scroll lists inside the panel (places, transit routes, solar results...) hand
+ * the wheel on to the panel once they reach their end. Without this, a trackpad
+ * or smooth-wheel gesture that starts over such a list stays latched to it, and
+ * the rest of the gesture is lost at the list's end, so the panel stalls every
+ * time a list passes under the pointer. The (non-passive) wheel listener is only
+ * attached to those inner lists, the first time the pointer enters one, so the
+ * panel itself keeps scrolling on the compositor.
+ */
+function chainNestedScroll(panel) {
+  const hooked = new WeakSet();
+  const onWheel = (e) => {
+    const list = e.currentTarget;
+    if (e.ctrlKey || !list.isConnected) return; // pinch-zoom
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * list.clientHeight : e.deltaY;
+    if (!dy) return;
+    const atTop = list.scrollTop <= 0;
+    const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+    if ((dy < 0 && atTop) || (dy > 0 && atEnd)) {
+      e.preventDefault();
+      panel.scrollTop += dy;
+    }
+  };
+  panel.addEventListener(
+    'pointerover',
+    (e) => {
+      for (let n = e.target; n && n !== panel; n = n.parentElement) {
+        if (hooked.has(n)) return;
+        if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) {
+          hooked.add(n);
+          n.addEventListener('wheel', onWheel, { passive: false });
+          return;
+        }
+      }
+    },
+    { passive: true },
+  );
+}
+
 export const ui = {
   el,
   costBadge,
@@ -180,6 +219,7 @@ export const ui = {
     legendsEl = el('div', { class: 'legends' });
     toastsEl = el('div', { class: 'toasts' });
     app.append(panel, collapseBtn, infoEl, legendsEl, toastsEl);
+    chainNestedScroll(panelBody);
   },
 
   /** Get or create a panel section. Sections are sorted by `order`. */

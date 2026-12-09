@@ -12,6 +12,10 @@
   <script src="cesium/Cesium.js"></script>
 
   <link href="css/app.css" rel="stylesheet" />
+  <!-- three.js is served by server.js from node_modules/three (web-slinging arms only, loaded on demand). -->
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+  </script>
 </head>
 <body>
   <div id="cesiumContainer"></div>

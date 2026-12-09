@@ -26,7 +26,7 @@ export default {
     const { Cesium, viewer, settings, ui, events, render } = ctx;
 
     for (const l of LAYERS) settings.define(`osm.${l.id}`, false);
-    settings.define('osm.cluster', true, { presets: { low: true, medium: true, high: false } });
+    settings.define('osm.cluster', true, { resetBefore: 2 });
 
     const sec = ui.section('osm', 'Map Layers (OpenStreetMap)', { icon: '🗺️', order: 60 });
     const loaded = new Map(); // id -> dataSource

@@ -7,6 +7,13 @@
 // Config (environment variables, or a .env file next to this one; see .env.example):
 //   PORT       default 8000
 //   TILES_DIR  default Z:\DataFromSkyline\Cesium
+//   TILES_CACHE_DIR  optional local folder: tiles read from TILES_DIR are copied
+//              here on first use and served from here afterwards. Handy when
+//              TILES_DIR is a slow network drive (e.g. over a VPN). Only tiles
+//              that are actually viewed are copied, never the whole export.
+//              Delete the folder to clear it.
+//   TILES_CACHE_MAX_GB  hard limit for that cache, default 10; least recently
+//              used tiles are deleted to stay under it.
 //   Upstream APIs for /proxy/<name>/... (see PROXIES below)
 
 try {
@@ -84,9 +91,76 @@ function proxyRequest(req, res, urlObj) {
 const PORT = Number(process.env.PORT) || 8000;
 const APP_DIR = __dirname;
 const TILES_DIR = process.env.TILES_DIR || 'Z:\\DataFromSkyline\\Cesium';
+// Optional local copy-on-first-use cache for tiles (see the header comment).
+const TILES_CACHE_DIR = process.env.TILES_CACHE_DIR || '';
+// Hard size limit for that cache. Least recently used tiles are deleted to stay
+// under it; a tile that still doesn't fit is served without being cached.
+const TILES_CACHE_MAX_BYTES = (Number(process.env.TILES_CACHE_MAX_GB) || 10) * 1024 ** 3;
+
+/** Tracks the cache's files (path -> { size, used }) so it can evict by least recent use. */
+const tileCache = {
+  files: new Map(),
+  bytes: 0,
+  ready: false,
+  init() {
+    if (!TILES_CACHE_DIR) return;
+    const walk = (dir) => {
+      let entries = [];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const e of entries) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (e.name.endsWith('.part')) fs.rm(p, { force: true }, () => {}); // interrupted write
+        else {
+          try {
+            const st = fs.statSync(p);
+            this.files.set(p, { size: st.size, used: st.mtimeMs });
+            this.bytes += st.size;
+          } catch {
+            /* vanished */
+          }
+        }
+      }
+    };
+    walk(TILES_CACHE_DIR);
+    this.ready = true;
+    this.evict(0);
+  },
+  touch(p) {
+    const f = this.files.get(p);
+    if (f) f.used = Date.now();
+  },
+  /** Make room for `incoming` bytes. Returns false if it can't fit under the limit. */
+  evict(incoming) {
+    if (incoming > TILES_CACHE_MAX_BYTES * 0.5) return false;
+    if (this.bytes + incoming <= TILES_CACHE_MAX_BYTES) return true;
+    // Drop the least recently used files until there's 10% headroom.
+    const target = TILES_CACHE_MAX_BYTES * 0.9 - incoming;
+    const byAge = [...this.files.entries()].sort((a, b) => a[1].used - b[1].used);
+    for (const [p, f] of byAge) {
+      if (this.bytes <= target) break;
+      this.files.delete(p);
+      this.bytes -= f.size;
+      fs.rm(p, { force: true }, () => {});
+    }
+    return this.bytes + incoming <= TILES_CACHE_MAX_BYTES;
+  },
+  add(p, size) {
+    const old = this.files.get(p);
+    if (old) this.bytes -= old.size;
+    this.files.set(p, { size, used: Date.now() });
+    this.bytes += size;
+  },
+};
 // CesiumJS is served from the installed npm package so the viewer works on a
 // LAN without the Cesium CDN and always matches package.json's version.
 const CESIUM_DIR = path.join(__dirname, 'node_modules', 'cesium', 'Build', 'Cesium');
+// three.js (used by the web-slinging first-person arms), mapped in index.html's import map.
+const THREE_DIR = path.join(__dirname, 'node_modules', 'three');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -155,10 +229,58 @@ const server = http.createServer((req, res) => {
 
   const isTile = urlPath === '/tiles' || urlPath.startsWith('/tiles/');
   const isCesium = urlPath.startsWith('/cesium/');
-  const root = isTile ? TILES_DIR : isCesium ? CESIUM_DIR : APP_DIR;
-  const subPath = isTile ? urlPath.slice('/tiles'.length) : isCesium ? urlPath.slice('/cesium'.length) : urlPath;
+  const isThree = urlPath.startsWith('/vendor/three/build/') || urlPath.startsWith('/vendor/three/examples/jsm/');
+  const root = isTile ? TILES_DIR : isCesium ? CESIUM_DIR : isThree ? THREE_DIR : APP_DIR;
+  const subPath = isTile
+    ? urlPath.slice('/tiles'.length)
+    : isCesium
+      ? urlPath.slice('/cesium'.length)
+      : isThree
+        ? urlPath.slice('/vendor/three'.length)
+        : urlPath;
   let filePath = resolveSafe(root, subPath);
   if (!filePath) return send(res, 403, 'Forbidden');
+
+  if (isTile && TILES_CACHE_DIR) {
+    const cachePath = resolveSafe(TILES_CACHE_DIR, subPath);
+    if (!cachePath) return send(res, 403, 'Forbidden');
+    return fs.stat(cachePath, (cErr, cStat) => {
+      if (!cErr && cStat.isFile()) {
+        tileCache.touch(cachePath);
+        filePath = cachePath;
+        return serveFile(null, cStat);
+      }
+      // Not cached yet: read from TILES_DIR, keep a copy (if it fits under the
+      // size limit), then serve the copy.
+      fs.readFile(filePath, (rErr, buf) => {
+        if (rErr) return send(res, 404, 'Not found');
+        if (!tileCache.evict(buf.length)) return fs.stat(filePath, serveFile);
+        tileCache.add(cachePath, buf.length); // reserve now so parallel misses count it
+        const tmp = `${cachePath}.${process.pid}.${Math.random().toString(36).slice(2)}.part`;
+        fs.mkdir(path.dirname(cachePath), { recursive: true }, () => {
+          fs.writeFile(tmp, buf, (wErr) => {
+            // Cache not writable: serve straight from the source.
+            if (wErr) {
+              tileCache.files.delete(cachePath);
+              tileCache.bytes -= buf.length;
+              fs.rm(tmp, { force: true }, () => {});
+              return fs.stat(filePath, serveFile);
+            }
+            fs.rename(tmp, cachePath, (mvErr) => {
+              if (mvErr) {
+                tileCache.files.delete(cachePath);
+                tileCache.bytes -= buf.length;
+                fs.rm(tmp, { force: true }, () => {});
+                return fs.stat(filePath, serveFile);
+              }
+              filePath = cachePath;
+              fs.stat(filePath, serveFile);
+            });
+          });
+        });
+      });
+    });
+  }
 
   fs.stat(filePath, (err, stat) => {
     if (!err && stat.isDirectory()) {
@@ -194,5 +316,10 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, () => {
   console.log(`Cesium viewer:  http://localhost:${PORT}/`);
   console.log(`3D tiles from:  ${TILES_DIR}  (served at /tiles/)`);
+  if (TILES_CACHE_DIR) {
+    tileCache.init();
+    const gb = (b) => (b / 1024 ** 3).toFixed(2);
+    console.log(`Tile cache:     ${TILES_CACHE_DIR} (${gb(tileCache.bytes)} of ${gb(TILES_CACHE_MAX_BYTES)} GB limit)`);
+  }
   if (!fs.existsSync(TILES_DIR)) console.warn(`WARNING: TILES_DIR not found: ${TILES_DIR}`);
 });

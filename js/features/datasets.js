@@ -207,7 +207,7 @@ export default {
     settings.define('data.lsoa.metric', 'dec');
     settings.define('data.lsoa.opacity', 0.6);
     // The low preset drops the extra geometry of the 3D mode.
-    settings.define('data.lsoa.extrude', false, { presets: { low: false } });
+    settings.define('data.lsoa.extrude', false, { resetBefore: 2 });
     settings.define('data.lsoa.extrudeHeight', 300);
     settings.define('data.aq.enabled', false);
     settings.define('data.aq.metric', 'pm25');

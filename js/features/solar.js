@@ -184,8 +184,8 @@ export default {
 
     // ---- settings ----
     // A data layer: off on every preset. Columns are a little extra geometry, dropped on low.
-    settings.define('solar.enabled', false, { presets: { low: false, medium: false, high: false } });
-    settings.define('solar.columns', true, { presets: { low: false, medium: true, high: true } });
+    settings.define('solar.enabled', false, { resetBefore: 2 });
+    settings.define('solar.columns', true, { resetBefore: 2 });
     settings.define('solar.mode', 'shortlist');
     settings.define('solar.measure', 'quality'); // shortlist rank: 'quality' (kWh per kWp) | 'energy' (kWh / year)
     settings.define('solar.scope', 'all'); // 'all' | 'top'

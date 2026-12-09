@@ -23,6 +23,11 @@ const RECOVER_HOLD_MS = 5000; // ...for this long
 const MAX_RECOVER_HOLD_MS = 60000;
 const STEP = 0.1;
 const MIN_SCALE = 0.5;
+// The reduced resolution only applies while the scene renders continuously
+// (camera moving, something animating). After this long without that, a still
+// view goes back to full resolution: redrawing it now and then costs nothing.
+// It drops again as soon as the camera moves.
+const IDLE_RESTORE_MS = 1000;
 
 const SOFTWARE_GPU = /swiftshader|llvmpipe|software|basic render/i;
 
@@ -35,16 +40,21 @@ export default {
     const camera = viewer.camera;
 
     // ---- settings ----
-    settings.define('perf.resolutionScale', 1, { presets: { low: 0.75, medium: 1, high: 1 } });
+    settings.define('perf.resolutionScale', 1, { presets: { low: 1, medium: 1, high: 1, ultra: 1 } });
     // Render at CSS pixels instead of device pixels (big saving on high-DPI screens).
-    settings.define('perf.browserResolution', true, { presets: { low: true, medium: true, high: false } });
-    settings.define('perf.fxaa', true, { presets: { low: false, medium: true, high: true } });
-    settings.define('perf.msaa', 1, { presets: { low: 1, medium: 1, high: 4 } });
+    settings.define('perf.browserResolution', true, { presets: { low: true, medium: true, high: false, ultra: false } });
+    settings.define('perf.fxaa', true, { presets: { low: true, medium: true, high: true, ultra: true } });
+    // Ultra asks for 8x; the applier clamps to what the GPU supports (often 4x).
+    settings.define('perf.msaa', 1, { presets: { low: 1, medium: 1, high: 4, ultra: 8 } });
     // Globe imagery detail: higher screen-space error = coarser, fewer tiles.
-    settings.define('perf.globeSse', 2, { presets: { low: 4, medium: 2, high: 1.5 } });
-    settings.define('perf.globeCache', 100, { presets: { low: 50, medium: 100, high: 200 } });
+    settings.define('perf.globeSse', 2, { presets: { low: 4, medium: 2, high: 1.5, ultra: 1 } });
+    settings.define('perf.globeCache', 100, { presets: { low: 50, medium: 100, high: 200, ultra: 1000 } });
+    // Preload neighbouring globe tiles (smoother panning over the map, more downloads).
+    // Off in every preset: the extra imagery requests starve the 3D city tiles
+    // of download slots (with it on, Ultra stayed at coarse tiles in testing).
+    settings.define('perf.globePreload', false, { presets: { low: false, medium: false, high: false, ultra: false } });
     settings.define('perf.hud', false);
-    settings.define('perf.adaptiveRes', true, { presets: { low: true, medium: true, high: false } });
+    settings.define('perf.adaptiveRes', true, { presets: { low: true, medium: true, high: false, ultra: false } });
 
     // ---- applying settings to Cesium ----
     // Adaptive resolution lowers this cap; Infinity means "use the user's scale".
@@ -68,6 +78,7 @@ export default {
       'perf.msaa': (v) => (scene.msaaSamples = Math.max(1, Math.min(Number(v) || 1, msaaMax))),
       'perf.globeSse': (v) => (scene.globe.maximumScreenSpaceError = Number(v)),
       'perf.globeCache': (v) => (scene.globe.tileCacheSize = Number(v)),
+      'perf.globePreload': (v) => (scene.globe.preloadSiblings = !!v),
     };
     for (const [key, apply] of Object.entries(appliers)) {
       settings.onChange(key, (v) => {
@@ -79,6 +90,7 @@ export default {
     // ---- adaptive resolution / HUD state (declared before the first apply) ----
     let lowMs = 0;
     let highMs = 0;
+    let idleMs = 0;
     let lastStepUp = -Infinity;
     let recoverHoldMs = RECOVER_HOLD_MS;
     let adaptiveToastShown = false;
@@ -90,8 +102,7 @@ export default {
     }
 
     for (const [key, apply] of Object.entries(appliers)) apply(settings.get(key));
-    // Fixed globe settings: siblings cost downloads, ancestors make zooming out smooth.
-    scene.globe.preloadSiblings = false;
+    // Ancestors make zooming out smooth (siblings: perf.globePreload).
     scene.globe.preloadAncestors = true;
 
     // ---- "Quality" section ----
@@ -101,6 +112,7 @@ export default {
       { value: 'low', label: 'Low (laptops, integrated GPU)' },
       { value: 'medium', label: 'Medium' },
       { value: 'high', label: 'High (gaming GPU)' },
+      { value: 'ultra', label: 'Ultra (everything maxed, high-end GPU)' },
     ]);
     // The select's own handler has already stored quality.preset; applyPreset
     // sets it again to the same value, which is a no-op, so there is no loop.
@@ -111,7 +123,8 @@ export default {
       ui.toast(`Applied the ${presetSelect.value} quality preset`, { kind: 'success' });
     });
     q.note(
-      'Presets set many options at once to suit your graphics card; you can still change any option afterwards. ' +
+      'Presets only change graphics quality (resolution, detail, effects, how many cars, birds or people) to suit your graphics card; ' +
+        'they never switch features on or off, and you can still fine-tune any option afterwards. ' +
         'Badges show what an option costs in frame rate: ' +
         '<span class="cost cost-low">●</span> low, <span class="cost cost-medium">●●</span> medium, <span class="cost cost-high">●●●</span> high.',
       { html: true },
@@ -166,7 +179,8 @@ export default {
       format: (v) => `${v}px`,
       hint: 'Lower = sharper map imagery but more tiles to download and draw. 2 is Cesium’s default.',
     });
-    perf.slider('Globe tile cache', 'perf.globeCache', { min: 25, max: 400, step: 25, unit: 'tiles' });
+    perf.slider('Globe tile cache', 'perf.globeCache', { min: 25, max: 1000, step: 25, unit: 'tiles' });
+    perf.toggle('Preload neighbouring map tiles', 'perf.globePreload', { cost: 'low', hint: 'Smoother panning over the map, but the extra downloads slow down loading of the 3D city' });
 
     perf.heading('Monitoring');
     perf.toggle('Show FPS / stats overlay', 'perf.hud', { hint: 'Frame rate, frame time, resolution and tile loading' });
@@ -206,7 +220,11 @@ export default {
         if (dt > worstMs) worstMs = dt;
       }
     };
-    const onMoveStart = () => (cameraMoving = true);
+    const onMoveStart = () => {
+      cameraMoving = true;
+      // back to the motion resolution straight away (it was lifted while still)
+      if (settings.get('perf.adaptiveRes') && adaptiveScale !== Infinity) applyResolution();
+    };
     const onMoveEnd = () => (cameraMoving = false);
 
     let unsubscribers = [];
@@ -252,10 +270,18 @@ export default {
 
     // ---- adaptive resolution ----
     function adapt(continuous, fps, windowMs, now) {
+      const userScale = settings.get('perf.resolutionScale');
       if (!continuous) {
         lowMs = highMs = 0;
+        idleMs += windowMs;
+        if (idleMs >= IDLE_RESTORE_MS && viewer.resolutionScale < userScale) {
+          viewer.resolutionScale = userScale;
+          render.request();
+        }
         return;
       }
+      idleMs = 0;
+      if (viewer.resolutionScale !== Math.min(userScale, adaptiveScale)) applyResolution();
       const cap = settings.get('render.maxFps');
       // With an FPS cap of 30 or 45 we can never reach 50, so recover at 90% of the cap.
       const recoverFps = cap > 0 ? Math.min(RECOVER_FPS, cap * 0.9) : RECOVER_FPS;
@@ -269,7 +295,6 @@ export default {
         lowMs = highMs = 0;
       }
 
-      const userScale = settings.get('perf.resolutionScale');
       const current = viewer.resolutionScale;
       if (lowMs >= LOW_HOLD_MS && current > MIN_SCALE + 1e-6) {
         // Dropping again soon after stepping up means the step up was too

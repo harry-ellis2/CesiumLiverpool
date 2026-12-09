@@ -8,10 +8,13 @@
 //   --wait 15            seconds to wait after the app reports ready
 //   --shot out.png       screenshot path (default: tools/.smoke.png)
 //   --eval "js expr"     evaluated in the page after waiting; result printed as JSON
+//   --wheel "x,y,dy,n"   n real mouse-wheel events at (x, y), in order with the --eval steps
 //                        (may be repeated; may return a Promise)
+//   --snap out.png       take a screenshot at this point of the --eval / --wheel sequence (may be repeated)
 //   --fly "lon,lat,height,headingDeg,pitchDeg"  set the camera before waiting
 //   --tiles              load the North + South Liverpool 3D tilesets
 //   --size 1400x900
+//   --ready 60           seconds to wait for the app to report ready (raise it on slow networks)
 //
 // It starts server.js on a free port if nothing is listening on $PORT (default 8000),
 // prints every console message / exception, and exits 1 if there were any errors.
@@ -24,13 +27,16 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
-const opt = { query: '', wait: 12, shot: path.join(ROOT, 'tools', '.smoke.png'), evals: [], fly: null, tiles: false, size: '1400x900' };
+const opt = { query: '', wait: 12, shot: path.join(ROOT, 'tools', '.smoke.png'), evals: [], fly: null, tiles: false, size: '1400x900', ready: 60 };
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (a === '--query') opt.query = args[++i];
   else if (a === '--wait') opt.wait = Number(args[++i]);
+  else if (a === '--ready') opt.ready = Number(args[++i]);
   else if (a === '--shot') opt.shot = args[++i];
   else if (a === '--eval') opt.evals.push(args[++i]);
+  else if (a === '--wheel') opt.evals.push({ wheel: args[++i] }); // "x,y,deltaY,count": real mouse-wheel input, in order with --eval
+  else if (a === '--snap') opt.evals.push({ snap: args[++i] }); // screenshot in order with --eval
   else if (a === '--fly') opt.fly = args[++i];
   else if (a === '--tiles') opt.tiles = true;
   else if (a === '--size') opt.size = args[++i];
@@ -158,19 +164,20 @@ async function main() {
     console.log(`[smoke] ${url}`);
     await send('Page.navigate', { url });
 
-    // wait for app ready (max 60 s)
+    // wait for app ready (max opt.ready seconds)
     let ready = false;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < opt.ready * 5; i++) {
       await sleep(200);
       try {
         ready = await evaluate(`!!(window.app && window.app.ready)`);
       } catch {}
       if (ready) break;
     }
-    console.log(ready ? '[smoke] app ready' : '[smoke] app NOT ready after 60 s');
+    console.log(ready ? '[smoke] app ready' : `[smoke] app NOT ready after ${opt.ready} s`);
     if (!ready) errors++;
 
-    if (opt.tiles) await evaluate(`app.settings.set('tiles.ne', true); app.settings.set('tiles.se', true); true`);
+    // Settings only exist once their feature has initialised, so don't touch them before ready.
+    if (opt.tiles && ready) await evaluate(`app.settings.set('tiles.ne', true); app.settings.set('tiles.se', true); true`);
     if (opt.fly) {
       const [lon, lat, height, heading = 0, pitch = -30] = opt.fly.split(',').map(Number);
       await evaluate(
@@ -187,6 +194,23 @@ async function main() {
     }
 
     for (const ex of opt.evals) {
+      if (typeof ex === 'object' && ex.snap) {
+        const snap = await send('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(ex.snap, Buffer.from(snap.data, 'base64'));
+        console.log(`[snap] ${ex.snap}`);
+        continue;
+      }
+      if (typeof ex === 'object') {
+        const [x, y, dy, n = 1] = ex.wheel.split(',').map(Number);
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+        for (let k = 0; k < n; k++) {
+          await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: dy });
+          await sleep(16);
+        }
+        await sleep(300);
+        console.log(`[wheel] ${n} x ${dy} at ${x},${y}`);
+        continue;
+      }
       try {
         const v = await evaluate(ex);
         console.log(`[eval] ${ex}\n  => ${JSON.stringify(v)}`);

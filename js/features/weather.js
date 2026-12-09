@@ -8,6 +8,10 @@
 //     Precipitation is procedural (no particles) and depth-aware: three layers
 //     at different distances, each hidden behind nearer buildings.
 //   - clouds are a Cesium CloudCollection of static cumulus over the city.
+//     "Volumetric clouds" (Ultra) is a dense two-layer sky (cumulus plus a high
+//     altocumulus deck) that follows cloud cover and drifts with the wind.
+//   - lightning also lights the clouds from inside and emits 'weather:flash'
+//     (the envelope, every frame of a strike) so lighting can light the city.
 //   - scene.fog (owned here) is thickened in fog so distant tiles fade and
 //     coarser tiles are requested.
 //
@@ -109,6 +113,10 @@ const PRESET_WEATHER = {
 const MAX_CLOUDS = 30;
 const CLOUD_CENTRE = { lon: -2.995, lat: 53.405 };
 const CLOUD_RADIUS_M = 9000;
+// Volumetric (Ultra): cumulus layer + high deck, in a square that wraps as it drifts.
+const ULTRA_CUMULUS = 110;
+const ULTRA_HIGH = 40;
+const ULTRA_HALF_M = 11000;
 
 // ---- helpers ----
 
@@ -118,6 +126,9 @@ function clamp01(x) {
 function smoothstep(a, b, x) {
   const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
+}
+function lerpN(a, b, t) {
+  return a + (b - a) * t;
 }
 function lerp3(a, b, t) {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -256,6 +267,11 @@ void main() {
     float s = rainLayer(px, 26.0, 7.0, 1.6, 9.0, 1.0, 0.25 * d) * smoothstep(5.0, 8.0, dist);
     s += 0.8 * rainLayer(px, 15.0, 6.0, 1.1, 11.0, 7.0, 0.35 * d) * smoothstep(14.0, 22.0, dist);
     s += 0.6 * rainLayer(px, 9.0, 5.0, 0.8, 13.0, 13.0, 0.45 * d) * smoothstep(35.0, 55.0, dist);
+#ifdef PRECIP_HQ
+    // Fine distant rain and a grey rain curtain that thickens with distance.
+    s += 0.45 * rainLayer(px, 5.0, 4.0, 0.6, 15.0, 19.0, 0.55 * d) * smoothstep(80.0, 130.0, dist);
+    c = mix(c, vec3(0.62, 0.65, 0.7) * u_light, d * 0.22 * (1.0 - exp(-dist / 900.0)));
+#endif
     c = mix(c, vec3(0.78, 0.81, 0.86) * u_light, clamp(s, 0.0, 1.0) * 0.45);
   }
 #endif
@@ -267,6 +283,10 @@ void main() {
     s += snowLayer(px, 38.0, 3.0, 2.4, 9.0, 0.55 * d) * smoothstep(12.0, 18.0, dist);
     s += 0.8 * snowLayer(px, 20.0, 1.7, 2.5, 17.0, 0.65 * d) * smoothstep(30.0, 45.0, dist);
     s += 0.6 * snowLayer(px, 11.0, 1.1, 2.6, 23.0, 0.75 * d) * smoothstep(70.0, 100.0, dist);
+#ifdef PRECIP_HQ
+    s += 0.45 * snowLayer(px, 6.0, 0.8, 2.7, 29.0, 0.8 * d) * smoothstep(140.0, 200.0, dist);
+    c = mix(c, vec3(0.86, 0.88, 0.92) * u_light, d * 0.18 * (1.0 - exp(-dist / 1200.0)));
+#endif
     c = mix(c, vec3(0.95, 0.96, 1.0) * u_light, clamp(s, 0.0, 1.0) * 0.85);
   }
 #endif
@@ -287,11 +307,13 @@ export default {
 
     // ---- settings ----
     settings.define('weather.mode', 'live');
-    settings.define('weather.precip', false, { presets: { low: false, medium: true, high: true } });
+    settings.define('weather.precip', true, { resetBefore: 2 });
     settings.define('weather.fog', true, { presets: { low: true, medium: true, high: true } });
-    settings.define('weather.clouds', false, { presets: { low: false, medium: true, high: true } });
+    settings.define('weather.clouds', true, { resetBefore: 2 });
+    settings.define('weather.volumetricClouds', false, { presets: { low: false, medium: false, high: false, ultra: true } });
+    settings.define('weather.precipDetail', false, { presets: { low: false, medium: false, high: false, ultra: true } });
     settings.define('weather.grade', false, { presets: { low: false, medium: true, high: true } });
-    settings.define('weather.lightning', true, { presets: { low: true, medium: true, high: true } });
+    settings.define('weather.lightning', true, { resetBefore: 2 });
     settings.define('weather.reduceFlashing', true);
 
     injectStyle();
@@ -305,6 +327,11 @@ export default {
     sec.toggle('Rain and snow', 'weather.precip', { cost: 'medium', hint: 'Full-screen rain streaks / snowflakes (animated while visible)' });
     sec.toggle('Fog and haze', 'weather.fog', { cost: 'low', hint: 'Distance fog matched to visibility and time of day' });
     sec.toggle('Clouds', 'weather.clouds', { cost: 'medium', hint: 'Cumulus clouds over the city, more when overcast' });
+    sec.toggle('Volumetric cloud sky', 'weather.volumetricClouds', {
+      cost: 'high',
+      hint: 'A dense two-layer sky (cumulus and a high deck) that follows cloud cover and drifts with the wind. Needs Clouds on; renders continuously.',
+    });
+    sec.toggle('Detailed rain and snow', 'weather.precipDetail', { cost: 'medium', hint: 'Extra distant rain / snow layers and a rain curtain' });
     sec.toggle('Overcast colour grade', 'weather.grade', { cost: 'low', hint: 'Slightly darker, greyer image under cloud and rain' });
     sec.toggle('Lightning in storms', 'weather.lightning', { cost: 'low' });
     sec.toggle('Reduce flashing', 'weather.reduceFlashing', {
@@ -490,6 +517,7 @@ export default {
       if (on('fog')) defs.push('FOG');
       if (on('grade')) defs.push('GRADE');
       if (defs.some((d) => d !== 'GRADE')) defs.push('USE_DEPTH');
+      if ((defs.includes('RAIN') || defs.includes('SNOW')) && settings.get('weather.precipDetail')) defs.push('PRECIP_HQ');
       if (!defs.length && lightningActive()) defs.push('FLASH_ONLY');
       return defs;
     }
@@ -559,6 +587,10 @@ export default {
     // ---- clouds ----
     let clouds = null;
     let cloudSpecs = null;
+    let cloudsUltra = false; // the current collection is the volumetric (drifting) sky
+    const cloudEnu = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(CLOUD_CENTRE.lon, CLOUD_CENTRE.lat, 0));
+    const cloudLocal = new Cesium.Cartesian3();
+    let cloudFlash = 0;
 
     function buildCloudSpecs() {
       const rnd = mulberry32(1207);
@@ -588,22 +620,83 @@ export default {
       return specs;
     }
 
+    /**
+     * Volumetric sky: cumulus (some in clusters of 2-3 puffs) at 600-1500 m
+     * and a high, flat altocumulus deck at 2400-3400 m. Positions are local
+     * east/north offsets in a square that wraps as the clouds drift.
+     */
+    function buildUltraSpecs() {
+      const rnd = mulberry32(4471);
+      const specs = [];
+      const local = (x, y, z) => Cesium.Matrix4.multiplyByPoint(cloudEnu, new Cesium.Cartesian3(x, y, z), new Cesium.Cartesian3());
+      while (specs.length < ULTRA_CUMULUS) {
+        const cx = (rnd() * 2 - 1) * ULTRA_HALF_M;
+        const cy = (rnd() * 2 - 1) * ULTRA_HALF_M;
+        const base = 600 + rnd() * 900;
+        const puffs = 1 + Math.floor(rnd() * 3);
+        for (let k = 0; k < puffs && specs.length < ULTRA_CUMULUS; k++) {
+          const width = 600 + rnd() * 1600;
+          const aspect = 0.32 + rnd() * 0.2;
+          const x = cx + (rnd() - 0.5) * width * 1.2;
+          const y = cy + (rnd() - 0.5) * width * 0.8;
+          const z = base + rnd() * 150;
+          specs.push({
+            x, y, z,
+            position: local(x, y, z),
+            scale: new Cesium.Cartesian2(width, width * aspect),
+            maximumSize: new Cesium.Cartesian3(42, 42 * aspect, 13 + rnd() * 7),
+            slice: 0.32 + rnd() * 0.3,
+            hideRadius: width * 1.1,
+            layer: 0,
+            rank: rnd(), // show order as cover rises
+          });
+        }
+      }
+      for (let i = 0; i < ULTRA_HIGH; i++) {
+        const width = 2200 + rnd() * 2600;
+        const x = (rnd() * 2 - 1) * ULTRA_HALF_M;
+        const y = (rnd() * 2 - 1) * ULTRA_HALF_M;
+        const z = 2400 + rnd() * 1000;
+        specs.push({
+          x, y, z,
+          position: local(x, y, z),
+          scale: new Cesium.Cartesian2(width, width * (0.12 + rnd() * 0.08)),
+          maximumSize: new Cesium.Cartesian3(50, 7, 10 + rnd() * 4),
+          slice: 0.25 + rnd() * 0.2,
+          hideRadius: width * 0.8,
+          layer: 1,
+          rank: rnd(),
+        });
+      }
+      return specs;
+    }
+
+    function wantUltraClouds() {
+      return !!settings.get('weather.volumetricClouds');
+    }
+
     function syncClouds() {
       const want = settings.get('weather.clouds') && env.weather.cloudCover > 0.05;
+      const ultra = want && wantUltraClouds();
+      if (clouds && (!want || ultra !== cloudsUltra)) {
+        scene.primitives.remove(clouds); // also destroys it
+        clouds = null;
+        cloudSpecs = null;
+      }
       if (want && !clouds) {
-        cloudSpecs ??= buildCloudSpecs();
-        clouds = scene.primitives.add(new Cesium.CloudCollection({ noiseDetail: 16 }));
+        cloudsUltra = ultra;
+        cloudSpecs = ultra ? buildUltraSpecs() : buildCloudSpecs();
+        clouds = scene.primitives.add(new Cesium.CloudCollection({ noiseDetail: ultra ? 18 : 16 }));
         for (const s of cloudSpecs) {
           s.cloud = clouds.add({ position: s.position, scale: s.scale, maximumSize: s.maximumSize, slice: s.slice });
         }
-      } else if (!want && clouds) {
-        scene.primitives.remove(clouds); // also destroys it
-        clouds = null;
       }
       if (clouds) {
         updateCloudLook();
         updateCloudVisibility(true);
       }
+      // The volumetric sky drifts, so it renders every frame while it exists.
+      render.setAnimating('weather-clouds', !!clouds && cloudsUltra);
       syncTick();
     }
 
@@ -616,9 +709,13 @@ export default {
       // Warm tint near sunrise / sunset.
       const warm = 1 - smoothstep(0, 12, elev) * (elev > -4 ? 1 : 0);
       const color = new Cesium.Color(1, 1 - 0.12 * warm, 1 - 0.22 * warm, 1);
+      // Lightning lights the clouds from inside (bluish white).
+      const fl = cloudFlash;
+      const flashColor = fl > 0 ? new Cesium.Color(lerpN(color.red, 0.85, fl), lerpN(color.green, 0.9, fl), lerpN(color.blue, 1, fl), 1) : color;
       for (const s of cloudSpecs) {
-        s.cloud.brightness = brightness;
-        s.cloud.color = color;
+        // The high deck is a little brighter and cooler (thin ice/water cloud).
+        s.cloud.brightness = Math.min(1, (s.layer === 1 ? brightness * 1.08 : brightness) + 1.2 * fl);
+        s.cloud.color = flashColor;
       }
     }
 
@@ -627,12 +724,42 @@ export default {
     let lastCamPos = new Cesium.Cartesian3();
     function updateCloudVisibility(force) {
       const camPos = scene.camera.positionWC;
-      if (!force && Cesium.Cartesian3.equalsEpsilon(camPos, lastCamPos, 0, 20)) return;
+      if (!force && !cloudsUltra && Cesium.Cartesian3.equalsEpsilon(camPos, lastCamPos, 0, 20)) return;
       lastCamPos = Cesium.Cartesian3.clone(camPos, lastCamPos);
-      const count = Math.round(env.weather.cloudCover * MAX_CLOUDS);
+      const cover = env.weather.cloudCover;
+      if (cloudsUltra) {
+        // Cumulus fill in with cover; the high deck joins above ~35% cover.
+        const lowShare = clamp01(cover * 1.1);
+        const highShare = smoothstep(0.35, 1, cover);
+        for (const s of cloudSpecs) {
+          const share = s.layer === 0 ? lowShare : highShare;
+          s.cloud.show = s.rank < share && Cesium.Cartesian3.distance(camPos, s.position) > s.hideRadius;
+        }
+        return;
+      }
+      const count = Math.round(cover * MAX_CLOUDS);
       cloudSpecs.forEach((s, i) => {
         s.cloud.show = i < count && Cesium.Cartesian3.distance(camPos, s.position) > s.hideRadius;
       });
+    }
+
+    /** Drift the volumetric sky with the wind (positions wrap inside the square). */
+    function driftClouds() {
+      const w = env.weather;
+      const t = (Date.now() / 1000) % 100000;
+      const to = Cesium.Math.toRadians((w.windDirectionDeg ?? 250) + 180);
+      const speed = Math.max(1.5, (w.windSpeedKmh ?? 15) / 3.6);
+      const span = ULTRA_HALF_M * 2;
+      const wrap = (v) => ((((v + ULTRA_HALF_M) % span) + span) % span) - ULTRA_HALF_M;
+      for (const s of cloudSpecs) {
+        // The high deck moves a little faster (stronger wind aloft).
+        const k = s.layer === 1 ? 1.6 : 1;
+        cloudLocal.x = wrap(s.x + Math.sin(to) * speed * k * t);
+        cloudLocal.y = wrap(s.y + Math.cos(to) * speed * k * t);
+        cloudLocal.z = s.z;
+        Cesium.Matrix4.multiplyByPoint(cloudEnu, cloudLocal, s.position);
+        s.cloud.position = s.position;
+      }
     }
 
     // ---- per-frame update (only registered while the stage or clouds exist) ----
@@ -739,20 +866,32 @@ export default {
       applySceneFog(cur.fog);
       u.grade = cur.grade;
 
-      // Lightning.
+      // Lightning. With realistic relighting on, the lighting feature lights
+      // the city itself (from the 'weather:flash' envelope), so the flat
+      // full-screen flash is reduced.
       let flashing = false;
+      const wasFlash = u.flash > 0 || cloudFlash > 0;
+      let envelope = 0;
       if (flashStart >= 0) {
         const f = flashEnvelope(now - flashStart);
         if (f < 0) {
           flashStart = -1;
-          u.flash = 0;
         } else {
-          u.flash = f;
+          envelope = f;
           flashing = true;
         }
       }
+      u.flash = envelope * (settings.get('lighting.relight') ? 0.6 : 1);
+      if (flashing || wasFlash) {
+        cloudFlash = envelope;
+        events.emit('weather:flash', envelope);
+        if (clouds) updateCloudLook();
+      }
 
-      if (clouds) updateCloudVisibility(false);
+      if (clouds) {
+        if (cloudsUltra) driftClouds();
+        updateCloudVisibility(false);
+      }
 
       render.setAnimating('weather', precipVisible || tweening || flashing);
       // A finished fade may let us drop effects from the shader; do it outside the render.
@@ -763,6 +902,8 @@ export default {
     settings.onChange('weather.mode', applyMode);
     for (const key of ['weather.precip', 'weather.fog', 'weather.grade']) settings.onChange(key, updateTargets);
     settings.onChange('weather.clouds', syncClouds);
+    settings.onChange('weather.volumetricClouds', syncClouds);
+    settings.onChange('weather.precipDetail', syncStage);
     settings.onChange('weather.lightning', syncLightning);
     events.on('env:time', () => {
       updateCloudLook();

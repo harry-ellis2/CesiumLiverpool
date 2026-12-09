@@ -354,8 +354,8 @@ export default {
     const { Cesium, scene, settings, ui, events, render, env } = ctx;
     const { Cartesian3, Color } = Cesium;
 
-    settings.define('birds.enabled', false, { presets: { low: false, medium: true, high: true } });
-    settings.define('birds.count', 60, { presets: { low: 0, medium: 60, high: 200 } });
+    settings.define('birds.enabled', true, { resetBefore: 2 });
+    settings.define('birds.count', 60, { presets: { low: 20, medium: 60, high: 200, ultra: 400 } });
 
     // ---- UI ----
     const sec = ui.section('wildlife', 'Wildlife', { icon: '🕊️', order: 45 });
@@ -997,6 +997,7 @@ export default {
         sprites.forEach((_, i) => spriteIds.push(`birds-sprite-${i}`));
       }
       collection = new Cesium.BillboardCollection();
+      collection.keepInFirstPerson = true; // stays visible in web-slinging mode (not a marker layer)
       scene.primitives.add(collection);
 
       // Hidden template billboards load every sprite into the texture atlas

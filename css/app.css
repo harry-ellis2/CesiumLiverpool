@@ -198,10 +198,10 @@ select {
 /* ---------- info panel ---------- */
 .info {
   position: absolute;
-  top: 10px;
+  top: 52px; /* below the Cesium toolbar (search, home, layers, fullscreen) */
   right: 10px;
   width: 320px;
-  max-height: calc(100% - 140px);
+  max-height: calc(100% - 182px);
   overflow-y: auto;
   z-index: 1000;
   background: rgba(37, 35, 45, 0.95);

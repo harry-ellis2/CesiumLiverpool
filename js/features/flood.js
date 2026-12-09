@@ -173,7 +173,7 @@ export default {
     if (!document.getElementById('flood-style')) document.head.append(el('style', { id: 'flood-style', text: CSS }));
 
     // ---- settings ----
-    settings.define('flood.enabled', false, { presets: { low: false, medium: false, high: false } });
+    settings.define('flood.enabled', false, { resetBefore: 2 });
     settings.define('flood.scenario', 'extreme');
     settings.define('flood.level', EXTREME_200); // m ODN
     settings.define('flood.animate', false, { presets: { low: false, medium: false, high: true } });
@@ -587,7 +587,11 @@ export default {
 
     // ---- probe tool ----
     function onKey(e) {
-      if (e.key === 'Escape') stopProbe();
+      if (e.key !== 'Escape') return;
+      // Esc in a text field (e.g. the search box) belongs to that field.
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      stopProbe();
     }
 
     function startProbe() {
