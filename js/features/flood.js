@@ -180,7 +180,7 @@ export default {
     settings.define('flood.opacity', 0.85);
 
     // ---- UI ----
-    const sec = ui.section('flood', 'Flood scenarios', { icon: '🚨', order: 42 });
+    const sec = ui.section('flood', 'Flood scenarios', { group: 'environment', icon: '🚨', order: 42 });
     sec.toggle('Show flood scenario', 'flood.enabled', { cost: 'low', hint: 'Tint ground below the chosen water level that is connected to the Mersey' });
     sec.select('Scenario', 'flood.scenario', SCENARIOS.map((s) => ({ value: s.id, label: s.level === null ? s.label : `${s.label} (${fmtODN(s.level)})` })));
     sec.slider('Water level', 'flood.level', {

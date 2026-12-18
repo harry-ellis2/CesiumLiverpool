@@ -22,7 +22,10 @@
 //     can alternate hands or hang from two webs at once.
 //
 // Collision uses Cesium ray picks against the 3D tiles (scene.pickFromRay),
-// with every other primitive hidden during the casts.
+// with every other primitive hidden during the casts, except those marked
+// `solidInFirstPerson` (shown building models), which are solid too. Web
+// anchors come from the rendered depth (scene.pickPosition), so they land on
+// whatever is drawn, models included.
 //
 // Coordinates: physics runs directly in Earth-fixed (ECEF) metres, as plain
 // [x, y, z] arrays; "up" is the ellipsoid normal under the player.
@@ -230,15 +233,32 @@ export async function createGame(ctx, { audio, onExit, noLock = false, spawn = '
   // ================================================================
   // Ray casts against the 3D city only
   // ================================================================
+  // The 3D tiles, plus any primitive another feature marks as part of the
+  // solid city with `solidInFirstPerson = true` (a shown building model: the
+  // tiles under it are cut away by a tile-shader discard, which the rays miss
+  // too). Their Models are made double-sided for the casts, like the tiles.
+  function eachModel(p, fn) {
+    if (p instanceof Cesium.Model) fn(p);
+    else if (p instanceof Cesium.PrimitiveCollection) for (let i = 0; i < p.length; i++) eachModel(p.get(i), fn);
+  }
   function withRays(fn) {
     const hidden = [];
+    const culled = [];
     const prims = scene.primitives;
     for (let i = 0; i < prims.length; i++) {
       const p = prims.get(i);
-      if (p.show && !(p instanceof Cesium.Cesium3DTileset)) {
-        p.show = false;
-        hidden.push(p);
+      if (!p.show || p instanceof Cesium.Cesium3DTileset) continue;
+      if (p.solidInFirstPerson === true) {
+        eachModel(p, (m) => {
+          if (m.show && m.backFaceCulling) {
+            m.backFaceCulling = false;
+            culled.push(m);
+          }
+        });
+        continue;
       }
+      p.show = false;
+      hidden.push(p);
     }
     if (scene.groundPrimitives.show) {
       scene.groundPrimitives.show = false;
@@ -253,6 +273,7 @@ export async function createGame(ctx, { audio, onExit, noLock = false, spawn = '
     } finally {
       rayMs += performance.now() - t0;
       for (const ts of ctx.tilesets) ts.backFaceCulling = true;
+      for (const m of culled) if (!m.isDestroyed()) m.backFaceCulling = true;
       for (const p of hidden) p.show = true;
     }
   }
@@ -272,7 +293,7 @@ export async function createGame(ctx, { audio, onExit, noLock = false, spawn = '
     const p = A3(r.position);
     const d = dist(p, o) - back;
     if (d > maxDist || d < -back) return null;
-    return { pos: p, dist: Math.max(0, d) };
+    return { pos: p, dist: Math.max(0, d), object: r.object };
   }
 
   // ================================================================
@@ -1314,6 +1335,10 @@ export async function createGame(ctx, { audio, onExit, noLock = false, spawn = '
         rayMs: Math.round(rayMs),
         frames: frameNo,
       }),
+      /** The physics' view of the city: first solid hit from origin along dir ({ pos, dist, object }) or null. */
+      ray(origin, dir, maxDist = 1000) {
+        return withRays(() => ray(origin, norm(dir), maxDist));
+      },
       look(headingDeg, pitchDeg) {
         P.heading = Cesium.Math.toRadians(headingDeg);
         P.pitch = Cesium.Math.toRadians(pitchDeg);

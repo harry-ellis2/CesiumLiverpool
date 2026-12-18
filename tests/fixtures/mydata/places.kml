@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE kml [<!ENTITY secret SYSTEM "file:///etc/passwd"><!ENTITY lol "ha">]>
+<kml:kml xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+<kml:Document><kml:name>Doc</kml:name>
+ <!-- a comment with <tags> -->
+ <kml:Folder><kml:name>Docks &amp; piers</kml:name>
+  <kml:Placemark><kml:name>Albert Dock</kml:name>
+   <kml:description><![CDATA[<b>Built</b> 1846<br>Grade I<script>alert(1)</script><img src=x onerror=alert(2)>]]></kml:description>
+   <kml:ExtendedData><kml:Data name="visits"><kml:value>6000000</kml:value></kml:Data></kml:ExtendedData>
+   <kml:Point><kml:coordinates> -2.9927,53.3999,12 </kml:coordinates></kml:Point></kml:Placemark>
+  <kml:Placemark><kml:name>Donut &secret;</kml:name>
+   <kml:MultiGeometry>
+    <kml:Polygon><kml:outerBoundaryIs><kml:LinearRing><kml:coordinates>-3,53.4 -2.9,53.4 -2.9,53.5 -3,53.5 -3,53.4</kml:coordinates></kml:LinearRing></kml:outerBoundaryIs>
+     <kml:innerBoundaryIs><kml:LinearRing><kml:coordinates>-2.97,53.43 -2.93,53.43 -2.93,53.47 -2.97,53.43</kml:coordinates></kml:LinearRing></kml:innerBoundaryIs></kml:Polygon>
+    <kml:Polygon><kml:outerBoundaryIs><kml:LinearRing><kml:coordinates>-2.8,53.4 -2.7,53.4 -2.7,53.5 -2.8,53.4</kml:coordinates></kml:LinearRing></kml:outerBoundaryIs></kml:Polygon>
+   </kml:MultiGeometry></kml:Placemark>
+ </kml:Folder>
+ <kml:Placemark><kml:name>Walk</kml:name><gx:Track><when>2024-01-01T00:00:00Z</when><gx:coord>-2.99 53.40 5</gx:coord><gx:coord>-2.98 53.41 6</gx:coord></gx:Track></kml:Placemark>
+ <kml:Placemark><kml:name>Empty</kml:name></kml:Placemark>
+ <kml:NetworkLink><kml:Link><kml:href>http://example.com/x.kml</kml:href></kml:Link></kml:NetworkLink>
+</kml:Document></kml:kml>

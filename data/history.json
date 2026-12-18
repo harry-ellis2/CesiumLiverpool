@@ -1,0 +1,173 @@
+{
+  "comment": "Lost landmarks for js/features/history.js. Hand-written; every date and fact below was checked against the source(s) listed with it on 2026-12-17. Where two sources disagree, both are given in 'caveat'. 'from'/'to' are the years the slider uses: the landmark shows when from <= year < to. Positions are the coordinates published in the source named in 'where.source' and are approximate. Shapes are simplified blocks: 'sized' says whether a dimension comes from a source ('source', listed in 'sizeNote') or is only illustrative ('illustrative'). 'rot' is the compass bearing of the shape's long side, read from today's street layout (OpenStreetMap) and only illustrative.",
+  "accessed": "2026-12-17",
+  "landmarks": [
+    {
+      "id": "castle",
+      "name": "Liverpool Castle",
+      "from": 1235,
+      "to": 1726,
+      "fromText": "Standing by 1235; no record says when it was first built",
+      "toText": "Last ruins removed in 1726",
+      "now": "Derby Square, where the Queen Victoria Monument stands",
+      "lon": -2.99025,
+      "lat": 53.40501,
+      "where": { "source": "Queen Victoria Monument coordinates (Wikipedia), which the castle article names as the castle site", "approx": true },
+      "note": "Built to guard King John's new port, on the high ground above the Pool, Liverpool's first harbour. A licence of 1235 let the Earl of Derby strengthen it. Parliament's troops took it in 1643 and Prince Rupert retook it the next year. The last ruins were cleared in 1726 and St George's Church was built on the site.",
+      "shape": { "kind": "castle", "w": 45, "d": 45, "h": 10, "tower": { "r": 5, "h": 15 }, "rot": 155, "sized": "illustrative", "sizeNote": "The castle had four corner towers joined by curtain walls (source). Its size here is a guess." },
+      "sources": [
+        { "title": "Liverpool Castle (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Liverpool_Castle" },
+        { "title": "Victoria Monument, Liverpool (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Victoria_Monument,_Liverpool" }
+      ]
+    },
+    {
+      "id": "st-georges",
+      "name": "St George's Church, Derby Square",
+      "from": 1734,
+      "to": 1899,
+      "fromText": "Consecrated in 1734, on the castle site",
+      "toText": "Demolished in 1899",
+      "caveat": "The castle article says the church was demolished in 1899; the St John's Market article says it closed in 1897. The castle article also says it was pulled down and rebuilt by 1825.",
+      "now": "Derby Square, where the Queen Victoria Monument stands (foundation stone 1902, unveiled 1906)",
+      "lon": -2.99025,
+      "lat": 53.40501,
+      "where": { "source": "Queen Victoria Monument coordinates (Wikipedia)", "approx": true },
+      "note": "A 1715 Act of Parliament allowed the castle to be demolished and a church built in its place. Before St John's Market opened in 1822, the town's street market was centred on the open ground around this church. The Queen Victoria Monument now stands on the site.",
+      "shape": { "kind": "church", "w": 40, "d": 20, "h": 15, "tower": { "size": 8, "h": 40 }, "rot": 155, "sized": "illustrative", "sizeNote": "Size and tower height are guesses." },
+      "sources": [
+        { "title": "Liverpool Castle (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Liverpool_Castle" },
+        { "title": "St John's Market (Wikipedia)", "url": "https://en.wikipedia.org/wiki/St_John%27s_Market" },
+        { "title": "Victoria Monument, Liverpool (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Victoria_Monument,_Liverpool" }
+      ]
+    },
+    {
+      "id": "old-dock",
+      "name": "The Old Dock",
+      "from": 1715,
+      "to": 1826,
+      "fromText": "Opened on 31 August 1715",
+      "toText": "Closed on 31 August 1826 and filled in",
+      "now": "Liverpool One, by Canning Place. Part of the dock wall can be seen through a window in the ground",
+      "lon": -2.9886,
+      "lat": 53.4025,
+      "where": { "source": "Old Dock article coordinates (Wikipedia)", "approx": true },
+      "note": "The world's first commercial wet dock, engineered by Thomas Steers on the site of the Pool. It held up to 100 ships. By the early 1800s it was too small and polluted, and it was filled in; the Custom House was built on the site.",
+      "shape": { "kind": "dock", "w": 140, "d": 100, "rot": 140, "sized": "source", "sizeNote": "Area 1.4 ha (3.5 acres), from the source. The outline and direction are only illustrative." },
+      "sources": [{ "title": "Old Dock (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Old_Dock" }]
+    },
+    {
+      "id": "custom-house",
+      "name": "The Custom House",
+      "from": 1828,
+      "to": 1948,
+      "fromText": "First stone laid on 12 August 1828; opened in 1839",
+      "toText": "Bombed in 1941, demolished in 1948",
+      "caveat": "The Old Dock article gives 1828 to 1837 for the building work; the Custom House article says it took 11 years and opened in 1839.",
+      "now": "Part of Liverpool One",
+      "lon": -2.98856,
+      "lat": 53.40241,
+      "where": { "source": "Custom House article coordinates (Wikipedia)", "approx": true },
+      "note": "An H-shaped Neo-classical building by John Foster, set parallel to the shore on the filled-in Old Dock. It held the customs offices, a post office and the dock office. A bomb in 1941 damaged it; the government refused to repair it and it was demolished in 1948.",
+      "shape": { "kind": "h", "w": 110, "d": 60, "h": 20, "rot": 140, "sized": "illustrative", "sizeNote": "The H shape and its line along the shore are from the source. Size and height are guesses." },
+      "sources": [
+        { "title": "Custom House, Liverpool (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Custom_House,_Liverpool" },
+        { "title": "Old Dock (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Old_Dock" }
+      ]
+    },
+    {
+      "id": "st-peters",
+      "name": "St Peter's Church, Church Street",
+      "from": 1700,
+      "to": 1922,
+      "fromText": "Built in 1700, consecrated on 29 June 1704",
+      "toText": "Demolition finished on 23 October 1922",
+      "now": "Church Street. A brass Maltese cross in the pavement marks where its doors were",
+      "lon": -2.98442,
+      "lat": 53.40513,
+      "where": { "source": "St Peter's Church article coordinates (Wikipedia)", "approx": true },
+      "note": "Liverpool's parish church, and its pro-cathedral from 1880, when J. C. Ryle became the first Bishop of Liverpool. Handel's Messiah was first performed in Liverpool here. It was demolished once the new cathedral was under way, and Church Street was widened.",
+      "shape": { "kind": "church", "w": 36, "d": 20, "h": 14, "tower": { "size": 8, "h": 33 }, "rot": 103, "offset": [0, -14], "sized": "source", "sizeNote": "Tower 33 m (108 ft) high, from the source. The rest of the size is a guess. It stood on the south side of Church Street." },
+      "sources": [{ "title": "St Peter's Church, Liverpool (Wikipedia)", "url": "https://en.wikipedia.org/wiki/St_Peter%27s_Church,_Liverpool" }]
+    },
+    {
+      "id": "st-johns-market",
+      "name": "St John's Market hall",
+      "from": 1822,
+      "to": 1964,
+      "fromText": "Built 1820 to 1822, opened on 7 March 1822",
+      "toText": "Demolished in 1964",
+      "now": "St Johns Shopping Centre, whose western half stands on the hall's site",
+      "lon": -2.98142,
+      "lat": 53.40659,
+      "where": { "source": "St John's Market article coordinates (Wikipedia)", "approx": true },
+      "note": "A covered market hall by John Foster Junior, one of the first in the country with the whole market under one roof, and a model for others. Its roof stood on 116 cast-iron columns. It made way for the St Johns Shopping Centre, opened in 1969.",
+      "shape": { "kind": "block", "w": 167, "d": 41, "h": 12, "rot": 150, "sized": "source", "sizeNote": "167 m by 41 m, and 7.6 m columns, from the source. The 12 m roof height is a guess." },
+      "sources": [{ "title": "St John's Market (Wikipedia)", "url": "https://en.wikipedia.org/wiki/St_John%27s_Market" }]
+    },
+    {
+      "id": "georges-dock",
+      "name": "George's Dock",
+      "from": 1771,
+      "to": 1900,
+      "fromText": "Opened in 1771",
+      "toText": "Filled in during 1899 and 1900",
+      "now": "The Pier Head. Part of the dock wall survives in the basement of the Cunard Building",
+      "lon": -2.9954,
+      "lat": 53.405,
+      "where": { "source": "George's Dock article coordinates (Wikipedia), given only to about 50 m", "approx": true },
+      "note": "Built by Henry Berry and named after George III. The Goree warehouses stood to its east. It was filled in to make the Pier Head, giving the docks' offices one central place; the Cunard Building stands on part of the site.",
+      "shape": { "kind": "dock", "w": 130, "d": 95, "rot": 148, "sized": "source", "sizeNote": "Area slightly over 1.2 ha (3 acres), from the source. The outline and direction are only illustrative." },
+      "sources": [{ "title": "George's Dock (Wikipedia)", "url": "https://en.wikipedia.org/wiki/George%27s_Dock" }]
+    },
+    {
+      "id": "sailors-home",
+      "name": "Liverpool Sailors' Home",
+      "from": 1850,
+      "to": 1974,
+      "fromText": "Opened in December 1850",
+      "toText": "Closed in July 1969, demolished in 1974",
+      "caveat": "The same article also says the building went up from 1845 to 1852 and had its belated opening in the winter of 1852.",
+      "now": "Canning Place, Liverpool One. The home's iron gates came back in 2011 and stand near their first spot",
+      "lon": -2.988,
+      "lat": 53.402,
+      "where": { "source": "Liverpool Sailors' Home article coordinates (Wikipedia), given only to about 50 m", "approx": true },
+      "note": "Cheap, safe lodging for an average of 200 seamen a night, with a reading room, library and savings bank. Designed by John Cunningham in a Tudor style.",
+      "shape": { "kind": "block", "w": 60, "d": 25, "h": 25, "rot": 140, "sized": "illustrative", "sizeNote": "Size is a guess. The source describes six floors of dormitories behind cast-iron galleries." },
+      "sources": [{ "title": "Liverpool Sailors' Home (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Liverpool_Sailors%27_Home" }]
+    },
+    {
+      "id": "central-high-level",
+      "name": "Liverpool Central High Level station",
+      "from": 1874,
+      "to": 1972,
+      "fromText": "Opened on 1 March 1874",
+      "toText": "Closed on 17 April 1972; later demolished (the source gives no year)",
+      "caveat": "The Liverpool Central article gives 2 March 1874 for the opening.",
+      "now": "Above the underground Liverpool Central station, whose concourse is now part of a shopping centre",
+      "lon": -2.9802,
+      "lat": 53.4046,
+      "where": { "source": "Liverpool Central High Level article coordinates (Wikipedia)", "approx": true },
+      "note": "Terminus of the Cheshire Lines Committee, with trains to Manchester Central and London. A three-storey building faced Ranelagh Street with an arched train shed behind it. The underground Mersey Railway platforms below it opened in 1892 and are still in use.",
+      "shape": { "kind": "shed", "w": 160, "d": 60, "h": 20, "front": { "d": 15, "h": 14 }, "rot": 155, "sized": "source", "sizeNote": "Train shed 20 m (65 ft) high and a three-storey front, from the source. Length and width are guesses." },
+      "sources": [
+        { "title": "Liverpool Central High Level railway station (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Liverpool_Central_High_Level_railway_station" },
+        { "title": "Liverpool Central railway station (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Liverpool_Central_railway_station" }
+      ]
+    },
+    {
+      "id": "riverside",
+      "name": "Liverpool Riverside station",
+      "from": 1895,
+      "to": 1990,
+      "fromText": "Opened on 12 June 1895",
+      "toText": "Last train on 25 February 1971; demolished in the 1990s (the slider uses 1990)",
+      "now": "Beside Princes Parade at the Pier Head",
+      "lon": -2.9988,
+      "lat": 53.4075,
+      "where": { "source": "Liverpool Riverside article coordinates (Wikipedia)", "approx": true },
+      "note": "The Pier Head station for ocean liners, owned by the Mersey Docks and Harbour Board and reached through the Victoria and Waterloo tunnels. Troop trains used it heavily in both World Wars; liner traffic fell away in the 1960s.",
+      "shape": { "kind": "block", "w": 242, "d": 30, "h": 10, "rot": 160, "sized": "source", "sizeNote": "Platforms 242 m and 213 m long under one roof, from the source. Width and height are guesses." },
+      "sources": [{ "title": "Liverpool Riverside railway station (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Liverpool_Riverside_railway_station" }]
+    }
+  ]
+}

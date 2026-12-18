@@ -358,7 +358,7 @@ export default {
     settings.define('birds.count', 60, { presets: { low: 20, medium: 60, high: 200, ultra: 400 } });
 
     // ---- UI ----
-    const sec = ui.section('wildlife', 'Wildlife', { icon: '🕊️', order: 45 });
+    const sec = ui.section('wildlife', 'Wildlife', { group: 'environment', icon: '🕊️', order: 45 });
     sec.toggle('Birds (gulls & pigeons)', 'birds.enabled', {
       cost: 'medium',
       hint: 'Animated flocks over the waterfront, the docks, the Mersey, New Brighton, Sefton Park and St George’s Hall',

@@ -199,7 +199,7 @@ export default {
     settings.define('solar.selfUsePct', DEFAULT_TARIFF.selfUsePct);
     settings.define('solar.costPerKwp', DEFAULT_COST_PER_KWP);
 
-    const sec = ui.section('solar', 'Solar Rooftops', { icon: '🔆', order: 56 });
+    const sec = ui.section('solar', 'Solar Rooftops', { group: 'data', icon: '🔆', order: 56 });
     sec.toggle('Rooftop solar (124 homes, L8)', 'solar.enabled', {
       cost: 'low',
       hint: 'Installation shortlist, output forecast and fault alerts for 124 homes in Liverpool L8 (MetaLiverpool dashboard)',

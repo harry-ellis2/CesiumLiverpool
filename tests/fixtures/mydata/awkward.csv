@@ -1,0 +1,7 @@
+﻿Name,Latitude,Longitude,Notes,Count,Code
+"Pier Head",53.4045,-2.9963,"Line one
+line two, with a comma","1,200",007
+"The ""Cavern""",53.4064,-2.9870,,35,012
+
+Nowhere,abc,-2.98,bad latitude,4,013
+Café,53.4010,-2.9740,ok,NA,014

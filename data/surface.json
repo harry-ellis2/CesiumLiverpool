@@ -1,0 +1,46 @@
+{
+ "comment": "City surface model for js/core/terrain.js, built by tools/build-surface.mjs (see its header for the layout) from the 3D tiles and OpenStreetMap outlines.",
+ "origin": {
+  "lon": -2.9552,
+  "lat": 53.4017,
+  "height": 0
+ },
+ "curvature": {
+  "inv2N": 7.822348873278368e-8,
+  "inv2M": 7.841088033693609e-8
+ },
+ "x0": -9450,
+ "y0": -9075,
+ "ground": {
+  "offset": 0,
+  "nx": 756,
+  "ny": 726,
+  "cell": 25
+ },
+ "above": {
+  "offset": 1097712,
+  "nx": 3780,
+  "ny": 3630,
+  "cell": 5
+ },
+ "kind": {
+  "offset": 14819112,
+  "nx": 3780,
+  "ny": 3630,
+  "cell": 5,
+  "values": [
+   "open",
+   "building",
+   "canopy",
+   "water"
+  ]
+ },
+ "stats": {
+  "open": 3854964,
+  "building": 1063662,
+  "canopy": 1462144,
+  "water": 910087,
+  "nodata": 6430543
+ },
+ "built": "2026-12-15"
+}

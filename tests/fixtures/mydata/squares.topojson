@@ -1,0 +1,5 @@
+{"type":"Topology","transform":{"scale":[0.001,0.001],"translate":[-3,53.4]},
+"arcs":[[[10,0],[0,10]],[[10,10],[-10,0],[0,-10],[10,0]],[[10,10],[10,0],[0,-10],[-10,0]]],
+"objects":{"zones":{"type":"GeometryCollection","geometries":[
+{"type":"Polygon","arcs":[[0,1]],"id":"west","properties":{"pop":5}},
+{"type":"Polygon","arcs":[[2,0]],"id":"east","properties":{"pop":9}}]}}}

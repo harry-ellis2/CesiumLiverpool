@@ -946,7 +946,7 @@ export default {
     // ---------------------------------------------------------------------
     // Panel
     // ---------------------------------------------------------------------
-    const sec = ui.section('measure', 'Measure', { icon: '📏', order: 25 });
+    const sec = ui.section('measure', 'Measure', { group: 'tools', icon: '📏', order: 25 });
     const toolBtns = {};
     const toolsRow = el(
       'div',

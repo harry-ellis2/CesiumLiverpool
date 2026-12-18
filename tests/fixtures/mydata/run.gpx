@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1">
+<wpt lat="53.4045" lon="-2.9963"><ele>7.5</ele><name>Start</name></wpt>
+<rte><name>Plan</name><rtept lat="53.40" lon="-2.99"/><rtept lat="53.41" lon="-2.98"/></rte>
+<trk><name>Run</name>
+<trkseg><trkpt lat="53.400" lon="-2.990"><time>2024-05-01T10:00:00Z</time></trkpt><trkpt lat="53.401" lon="-2.991"/></trkseg>
+<trkseg><trkpt lat="53.405" lon="-2.995"/></trkseg>
+<trkseg><trkpt lat="53.410" lon="-2.980"/><trkpt lat="53.411" lon="-2.981"><time>2024-05-01T11:00:00Z</time></trkpt></trkseg>
+</trk></gpx>

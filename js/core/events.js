@@ -4,7 +4,7 @@
 // Events used by the core (features may add their own, namespaced "feature:name"):
 //   'tileset:added'    (tileset, def)   a Liverpool 3D tileset finished loading
 //   'tileset:removed'  (tileset, def)
-//   'pick'             (pickedObject, screenPosition)  left click on the scene
+//   'pick'             (pickedObject, screenPosition, { shift, ctrl })  left click on the scene
 //   'info:show'        ({ title, html })  ask the info panel to show something
 
 const handlers = new Map();

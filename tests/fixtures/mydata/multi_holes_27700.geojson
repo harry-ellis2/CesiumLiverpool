@@ -1,0 +1,6 @@
+{"type":"FeatureCollection","crs":{"type":"name","properties":{"name":"urn:ogc:def:crs:EPSG::27700"}},"features":[
+{"type":"Feature","properties":{"name":"two parts","value":3.5,"__proto__":{"x":1}},"geometry":{"type":"MultiPolygon","coordinates":[
+[[[334000,390000],[335000,390000],[335000,391000],[334000,391000],[334000,390000]],[[334400,390400],[334400,390600],[334600,390600],[334600,390400],[334400,390400]]],
+[[[336000,390000],[337000,390000],[337000,391000],[336000,390000]]]]}},
+{"type":"Feature","properties":{"name":"broken"},"geometry":{"type":"Polygon","coordinates":[[[334000,390000],[335000,"x"],[335000,391000]]]}},
+{"type":"Feature","properties":{"name":"none"},"geometry":null}]}

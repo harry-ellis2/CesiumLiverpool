@@ -107,7 +107,7 @@ export default {
 
     // ---- "Quality" section ----
     const gpu = detectGpu(scene);
-    const q = ui.section('quality', 'Quality', { icon: '🎚️', order: 5, open: true });
+    const q = ui.section('quality', 'Quality', { group: 'explore', icon: '🎚️', order: 5, open: true });
     const { select: presetSelect } = q.select('Quality preset', 'quality.preset', [
       { value: 'low', label: 'Low (laptops, integrated GPU)' },
       { value: 'medium', label: 'Medium' },
@@ -136,7 +136,7 @@ export default {
     }
 
     // ---- "Performance & Quality" section ----
-    const perf = ui.section('performance', 'Performance & Quality', { icon: '⚙️', order: 90 });
+    const perf = ui.section('performance', 'Performance & Quality', { group: 'system', icon: '⚙️', order: 90 });
     perf.heading('Rendering');
     perf.slider('Resolution scale', 'perf.resolutionScale', {
       min: 0.5,

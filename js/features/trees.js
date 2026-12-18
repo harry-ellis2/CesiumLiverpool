@@ -116,7 +116,7 @@ export default {
     const style = document.createElement('style');
     style.textContent = `.trees-stats { font-variant-numeric: tabular-nums; opacity: .8 }`;
     document.head.append(style);
-    const sec = ui.section('trees', 'Trees', { icon: '🌳', order: 47 });
+    const sec = ui.section('trees', 'Trees', { group: 'environment', icon: '🌳', order: 47 });
     sec.note('Realistic model trees (photographic leaves and bark, nine British species) placed where the 3D scan has trees (canopy detection plus OpenStreetMap), replacing the blobby scanned ones.');
     sec.toggle('Model trees', 'trees.enabled', { cost: 'medium', hint: 'Instanced 3D trees with distance-based detail' });
     sec.toggle('Hide scanned trees', 'trees.hideScanned', {

@@ -28,7 +28,7 @@ export default {
     for (const l of LAYERS) settings.define(`osm.${l.id}`, false);
     settings.define('osm.cluster', true, { resetBefore: 2 });
 
-    const sec = ui.section('osm', 'Map Layers (OpenStreetMap)', { icon: '🗺️', order: 60 });
+    const sec = ui.section('osm', 'Map Layers (OpenStreetMap)', { group: 'data', icon: '🗺️', order: 60 });
     const loaded = new Map(); // id -> dataSource
     const loading = new Set();
 

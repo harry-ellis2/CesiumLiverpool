@@ -215,7 +215,7 @@ export default {
     settings.define('data.meta.heatmap', false);
     settings.define('data.demo', false); // hidden: fake MetaLiverpool API responses for testing
 
-    const sec = ui.section('data', 'City Data', { icon: '📊', order: 55 });
+    const sec = ui.section('data', 'City Data', { group: 'data', icon: '📊', order: 55 });
 
     // Every primitive this feature creates is tagged through its pick id.
     const TAG = 'datasets';

@@ -62,7 +62,7 @@ export default {
     }
 
     // ---- UI ----
-    const sec = ui.section('city', '3D City', { icon: '🏙️', open: true, order: 10 });
+    const sec = ui.section('city', '3D City', { group: 'explore', icon: '🏙️', open: true, order: 10 });
     sec.note('Photogrammetry tiles of Liverpool and the Wirral. Load only the areas you need.');
 
     const rows = new Map();
@@ -81,7 +81,7 @@ export default {
       hint: 'Cesium World Terrain. Leave off when viewing the 3D tiles so they are not clipped by terrain.',
     });
 
-    const perf = ui.section('performance', 'Performance & Quality', { icon: '⚙️', order: 90 });
+    const perf = ui.section('performance', 'Performance & Quality', { group: 'system', icon: '⚙️', order: 90 });
     perf.heading('3D tile streaming');
     perf.slider('Tile detail (screen-space error)', 'tiles.sse', {
       min: 2,

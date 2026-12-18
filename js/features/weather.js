@@ -319,7 +319,7 @@ export default {
     injectStyle();
 
     // ---- UI ----
-    const sec = ui.section('weather', 'Weather', { icon: '🌦️', order: 35 });
+    const sec = ui.section('weather', 'Weather', { group: 'environment', icon: '🌦️', order: 35 });
     sec.select('Weather', 'weather.mode', MODES, { hint: 'Live polls Open-Meteo every 10 minutes' });
     const card = ui.el('div', { class: 'weather-card' });
     sec.body.append(card);

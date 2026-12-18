@@ -515,7 +515,7 @@ export default {
     settings.define('traffic.speed', 1);
     settings.define('traffic.playing', true);
 
-    const sec = ui.section('traffic', 'Traffic', { icon: '🚗', order: 50 });
+    const sec = ui.section('traffic', 'Traffic', { group: 'life', icon: '🚗', order: 50 });
     sec.toggle('Traffic simulation', 'traffic.enabled', {
       cost: 'medium',
       hint: 'Simulated vehicles on the major roads near the camera',

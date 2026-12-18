@@ -9,7 +9,7 @@
 //
 // Steps: join the CSV onto the boundaries (by code, falling back to name, since
 // the CSV uses 2011 codes and the boundaries 2021 codes), drop polygons without
-// data, simplify (Douglas-Peucker, 5 m, in British National Grid metres),
+// data, drop exactly collinear points (Douglas-Peucker at 0 m, see TOLERANCE_M),
 // reproject to WGS84 with proj4 (OSGB36 transverse Mercator + the OSTN-less
 // 7-parameter Helmert, accurate to a few metres), round to 6 decimals (~0.1 m)
 // and write compact properties.
@@ -25,7 +25,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.resolve(process.argv[2] || path.join(ROOT, '..', 'city-data-framework'));
 const LSOA_DIR = path.join(SRC, 'data', 'lsoa');
 const OUT = path.join(ROOT, 'data', 'lsoa_imd.geojson');
-const TOLERANCE_M = 5;
+// 0: the source is already generalised with shared borders. Simplifying each
+// ring on its own (it was 5 m) moved neighbours' common edges apart, leaving
+// overlapping slivers (one neighbour's colour on the other's side) and gaps.
+const TOLERANCE_M = 0;
 
 proj4.defs(
   'EPSG:27700',

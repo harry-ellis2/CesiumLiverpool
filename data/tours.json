@@ -1,0 +1,1338 @@
+{
+  "comment": "Guided tours for js/features/tours.js. A stop looks at `target` (ellipsoid metres) from `view` (degrees, metres away); the camera position follows from that, see js/features/tours/stops.js. `hour`, `weather` and `day` (day of the year) set the light; a stop can override the tour's. `sources` are where the facts were checked (December 2026).",
+  "tours": [
+    {
+      "id": "waterfront",
+      "title": "The waterfront and the Three Graces",
+      "icon": "⚓",
+      "blurb": "From the Pier Head to the Royal Albert Dock, ending at dusk.",
+      "tiles": [
+        "ne"
+      ],
+      "day": 165,
+      "hour": 16,
+      "weather": "sunny",
+      "stops": [
+        {
+          "title": "Pier Head",
+          "text": [
+            "Ferries have crossed the Mersey since at least the 12th century, and they still call here.",
+            "George's Dock covered most of this ground until it was filled in during 1899.",
+            "The three grand offices facing the river are known as the Three Graces."
+          ],
+          "target": {
+            "lon": -2.9957,
+            "lat": 53.4051,
+            "height": 89
+          },
+          "view": {
+            "heading": 78,
+            "pitch": -13,
+            "range": 700
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Mersey_Ferry",
+            "https://en.wikipedia.org/wiki/Canning_Dock",
+            "https://en.wikipedia.org/wiki/Pier_Head"
+          ]
+        },
+        {
+          "title": "Royal Liver Building",
+          "text": [
+            "Opened on 19 July 1911 as the head office of Royal Liver Assurance, it was an early large building in reinforced concrete.",
+            "A copper Liver bird 5.5 metres tall stands on each of its two clock towers.",
+            "The clock faces are 7.6 metres across, a little wider than those of Big Ben."
+          ],
+          "target": {
+            "lon": -2.9958,
+            "lat": 53.4058,
+            "height": 113
+          },
+          "view": {
+            "heading": 62,
+            "pitch": -7,
+            "range": 260
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Royal_Liver_Building",
+            "https://en.wikipedia.org/wiki/List_of_largest_clock_faces"
+          ]
+        },
+        {
+          "title": "Cunard Building",
+          "text": [
+            "Built between 1914 and 1917, its design borrows from the palaces of Renaissance Italy.",
+            "It was the headquarters of the Cunard Line until the 1960s, and passengers for the Atlantic liners passed through it."
+          ],
+          "target": {
+            "lon": -2.9954,
+            "lat": 53.4051,
+            "height": 77
+          },
+          "view": {
+            "heading": 70,
+            "pitch": -14,
+            "range": 190
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Cunard_Building"
+          ]
+        },
+        {
+          "title": "Port of Liverpool Building",
+          "text": [
+            "Built between 1904 and 1907 for the Mersey Docks and Harbour Board, which ran the port from here until 1994.",
+            "Behind the Portland stone is a frame of reinforced concrete."
+          ],
+          "target": {
+            "lon": -2.99503,
+            "lat": 53.40438,
+            "height": 93
+          },
+          "view": {
+            "heading": 58,
+            "pitch": -12,
+            "range": 220
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Port_of_Liverpool_Building"
+          ]
+        },
+        {
+          "title": "George's Dock Building",
+          "text": [
+            "This Art Deco tower breathes for the Queensway road tunnel, which opened under the Mersey in 1934.",
+            "Herbert Rowse designed it. Offices wrap around the great ventilation shaft in the middle."
+          ],
+          "target": {
+            "lon": -2.99397,
+            "lat": 53.40468,
+            "height": 97
+          },
+          "view": {
+            "heading": 285,
+            "pitch": -14,
+            "range": 230
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/George%27s_Dock_Building",
+            "https://en.wikipedia.org/wiki/Queensway_Tunnel"
+          ]
+        },
+        {
+          "title": "Our Lady and St Nicholas",
+          "text": [
+            "People are said to have worshipped on this spot since the 1250s, and this is still Liverpool's parish church.",
+            "From 1813 to 1868 it was the tallest building in the city, at 53 metres."
+          ],
+          "target": {
+            "lon": -2.99485,
+            "lat": 53.40713,
+            "height": 82
+          },
+          "view": {
+            "heading": 70,
+            "pitch": -14,
+            "range": 210
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Church_of_Our_Lady_and_Saint_Nicholas,_Liverpool"
+          ]
+        },
+        {
+          "title": "Museum of Liverpool",
+          "text": [
+            "The museum opened on 19 July 2011 on Mann Island, next to the Three Graces.",
+            "It tells the story of the city and its people, and took over from the Museum of Liverpool Life."
+          ],
+          "target": {
+            "lon": -2.99558,
+            "lat": 53.40296,
+            "height": 64
+          },
+          "view": {
+            "heading": 40,
+            "pitch": -18,
+            "range": 260
+          },
+          "hour": 18,
+          "sources": [
+            "https://en.wikipedia.org/wiki/Museum_of_Liverpool"
+          ]
+        },
+        {
+          "title": "Royal Albert Dock",
+          "text": [
+            "Opened in 1846, it was the first structure in Britain built of cast iron, brick and stone with no structural wood.",
+            "That made it the first fireproof warehouse system in the world.",
+            "It was simply the Albert Dock until 2018, when it was given the title Royal."
+          ],
+          "target": {
+            "lon": -2.9927,
+            "lat": 53.4002,
+            "height": 63
+          },
+          "view": {
+            "heading": 100,
+            "pitch": -24,
+            "range": 480
+          },
+          "hour": 21,
+          "sources": [
+            "https://en.wikipedia.org/wiki/Royal_Albert_Dock,_Liverpool"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hope-street",
+      "title": "Two cathedrals and Hope Street",
+      "icon": "⛪",
+      "blurb": "A walk along Hope Street, with a cathedral at each end.",
+      "tiles": [
+        "ne"
+      ],
+      "day": 165,
+      "hour": 11,
+      "weather": "sunny",
+      "stops": [
+        {
+          "title": "Liverpool Cathedral",
+          "text": [
+            "This is Britain's largest cathedral and, at 189 metres, the longest in the world.",
+            "It was built between 1904 and 1978 to a design by Giles Gilbert Scott, who won the competition as a young man.",
+            "The tower is 101 metres high."
+          ],
+          "target": {
+            "lon": -2.97325,
+            "lat": 53.39745,
+            "height": 141
+          },
+          "view": {
+            "heading": 60,
+            "pitch": -10,
+            "range": 420
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Liverpool_Cathedral"
+          ]
+        },
+        {
+          "title": "St James's Gardens",
+          "text": [
+            "This hollow was a stone quarry until 1825, then the city's cemetery until 1936. Nearly 58,000 people were buried here.",
+            "A mineral spring that quarry workers uncovered in 1773 still flows."
+          ],
+          "target": {
+            "lon": -2.97185,
+            "lat": 53.3973,
+            "height": 87
+          },
+          "view": {
+            "heading": 200,
+            "pitch": -38,
+            "range": 190
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/St_James_Cemetery"
+          ]
+        },
+        {
+          "title": "The Oratory",
+          "text": [
+            "This small Greek temple was the chapel for funerals in the cemetery below.",
+            "John Foster Junior designed it without windows. It now keeps a collection of monuments and sculpture."
+          ],
+          "target": {
+            "lon": -2.97327,
+            "lat": 53.39876,
+            "height": 96
+          },
+          "view": {
+            "heading": 215,
+            "pitch": -24,
+            "range": 130
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/The_Oratory,_Liverpool",
+            "https://en.wikipedia.org/wiki/St_James_Cemetery"
+          ]
+        },
+        {
+          "title": "Liverpool Institute for Performing Arts",
+          "text": [
+            "Paul McCartney and George Harrison went to school in this building, the old Liverpool Institute.",
+            "McCartney helped to found the performing arts college that reopened it in 1996."
+          ],
+          "target": {
+            "lon": -2.97246,
+            "lat": 53.39938,
+            "height": 102
+          },
+          "view": {
+            "heading": 160,
+            "pitch": -28,
+            "range": 170
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Liverpool_Institute_High_School_for_Boys",
+            "https://en.wikipedia.org/wiki/Liverpool_Institute_for_Performing_Arts"
+          ]
+        },
+        {
+          "title": "Philharmonic Hall",
+          "text": [
+            "Home of the Royal Liverpool Philharmonic. It opened in 1939, after fire destroyed the first hall in 1933.",
+            "Hope Street is named after William Hope, a merchant whose house once stood on this site."
+          ],
+          "target": {
+            "lon": -2.96974,
+            "lat": 53.40115,
+            "height": 108
+          },
+          "view": {
+            "heading": 115,
+            "pitch": -25,
+            "range": 180
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Philharmonic_Hall,_Liverpool",
+            "https://en.wikipedia.org/wiki/Hope_Street,_Liverpool"
+          ]
+        },
+        {
+          "title": "Philharmonic Dining Rooms",
+          "text": [
+            "Built between 1898 and 1900 for the brewer Robert Cain, the Phil is known for its Victorian interior.",
+            "In 2020 it became the first purpose-built Victorian pub in England to be listed at Grade I."
+          ],
+          "target": {
+            "lon": -2.97053,
+            "lat": 53.4018,
+            "height": 105
+          },
+          "view": {
+            "heading": 250,
+            "pitch": -30,
+            "range": 120
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Philharmonic_Dining_Rooms"
+          ]
+        },
+        {
+          "title": "Everyman Theatre",
+          "text": [
+            "The Everyman opened in 1964 in Hope Hall, a chapel that had become a cinema.",
+            "The theatre was completely rebuilt between 2011 and 2014."
+          ],
+          "target": {
+            "lon": -2.96918,
+            "lat": 53.40298,
+            "height": 106
+          },
+          "view": {
+            "heading": 110,
+            "pitch": -28,
+            "range": 150
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Everyman_Theatre,_Liverpool"
+          ]
+        },
+        {
+          "title": "Metropolitan Cathedral",
+          "text": [
+            "Frederick Gibberd's Catholic cathedral was begun in 1962 and consecrated on 14 May 1967.",
+            "It stands on the crypt of an earlier design by Edwin Lutyens, who had planned the largest dome in the world.",
+            "John Piper and Patrick Reyntiens made the coloured glass of the lantern."
+          ],
+          "target": {
+            "lon": -2.96895,
+            "lat": 53.40455,
+            "height": 127
+          },
+          "view": {
+            "heading": 20,
+            "pitch": -14,
+            "range": 330
+          },
+          "hour": 20,
+          "sources": [
+            "https://en.wikipedia.org/wiki/Liverpool_Metropolitan_Cathedral"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beatles",
+      "title": "Beatles places",
+      "icon": "🎸",
+      "blurb": "Where the Beatles grew up, met, played and found their songs.",
+      "tiles": [
+        "ne",
+        "se"
+      ],
+      "day": 165,
+      "hour": 14,
+      "weather": "sunny",
+      "stops": [
+        {
+          "title": "The Beatles statue",
+          "text": [
+            "Andy Edwards's statue was unveiled on 4 December 2015, as a gift from the Cavern Club.",
+            "That was 50 years, less a day, after the band's last Liverpool concert."
+          ],
+          "target": {
+            "lon": -2.9964,
+            "lat": 53.40451,
+            "height": 62
+          },
+          "view": {
+            "heading": 75,
+            "pitch": -22,
+            "range": 110
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/The_Beatles_Statue"
+          ]
+        },
+        {
+          "title": "Mathew Street and the Cavern Club",
+          "text": [
+            "The Cavern opened on 16 January 1957 as a jazz club, and became the home of Merseybeat.",
+            "It closed in 1973 and was filled in during work on the underground railway. It reopened in 1984."
+          ],
+          "target": {
+            "lon": -2.9879,
+            "lat": 53.40627,
+            "height": 66
+          },
+          "view": {
+            "heading": 55,
+            "pitch": -42,
+            "range": 170
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/The_Cavern_Club"
+          ]
+        },
+        {
+          "title": "Eleanor Rigby",
+          "text": [
+            "On Stanley Street sits a bronze Eleanor Rigby, made by the entertainer Tommy Steele.",
+            "It was unveiled in December 1982 and dedicated to \"all the lonely people\"."
+          ],
+          "target": {
+            "lon": -2.98646,
+            "lat": 53.40687,
+            "height": 63
+          },
+          "view": {
+            "heading": 330,
+            "pitch": -48,
+            "range": 120
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Eleanor_Rigby_(statue)"
+          ]
+        },
+        {
+          "title": "Penny Lane",
+          "text": [
+            "\"The shelter in the middle of a roundabout\" in the song is here, where Penny Lane meets Smithdown Road.",
+            "The song came out in February 1967. The street itself is about 800 metres long."
+          ],
+          "target": {
+            "lon": -2.91465,
+            "lat": 53.38936,
+            "height": 99
+          },
+          "view": {
+            "heading": 45,
+            "pitch": -32,
+            "range": 260
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Penny_Lane,_Liverpool"
+          ]
+        },
+        {
+          "title": "Strawberry Field",
+          "text": [
+            "This was a Salvation Army children's home from 1936 to 2005. The young John Lennon played in its grounds.",
+            "The site opened to the public in 2019, with an exhibition about its history."
+          ],
+          "target": {
+            "lon": -2.88537,
+            "lat": 53.38007,
+            "height": 116
+          },
+          "view": {
+            "heading": 20,
+            "pitch": -35,
+            "range": 200
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Strawberry_Field"
+          ]
+        },
+        {
+          "title": "Mendips, 251 Menlove Avenue",
+          "text": [
+            "John Lennon lived here with his Aunt Mimi from 1946, when he was five, until 1963.",
+            "Yoko Ono bought the house in 2002 and gave it to the National Trust."
+          ],
+          "target": {
+            "lon": -2.88136,
+            "lat": 53.37725,
+            "height": 113
+          },
+          "view": {
+            "heading": 50,
+            "pitch": -32,
+            "range": 110
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/251_Menlove_Avenue"
+          ]
+        },
+        {
+          "title": "St Peter's Church, Woolton",
+          "text": [
+            "John Lennon met Paul McCartney in the church hall on 6 July 1957, on the day Lennon's band, the Quarrymen, played there.",
+            "The grave of an Eleanor Rigby is in the churchyard."
+          ],
+          "target": {
+            "lon": -2.86946,
+            "lat": 53.37595,
+            "height": 136
+          },
+          "view": {
+            "heading": 60,
+            "pitch": -25,
+            "range": 190
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/St_Peter%27s_Church,_Woolton,_Liverpool"
+          ]
+        },
+        {
+          "title": "20 Forthlin Road",
+          "text": [
+            "The McCartney family moved into this council house in 1955.",
+            "Some of the earliest Beatles songs were written and rehearsed here. The National Trust has looked after it since 1995."
+          ],
+          "target": {
+            "lon": -2.8979,
+            "lat": 53.36971,
+            "height": 89
+          },
+          "view": {
+            "heading": 60,
+            "pitch": -34,
+            "range": 110
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/20_Forthlin_Road"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "docks",
+      "title": "The maritime docks",
+      "icon": "🚢",
+      "blurb": "Two and a half centuries of docks, from Wapping to Bramley-Moore.",
+      "tiles": [
+        "ne"
+      ],
+      "day": 165,
+      "hour": 15,
+      "weather": "sunny",
+      "stops": [
+        {
+          "title": "Wapping Dock",
+          "text": [
+            "Jesse Hartley built this warehouse in 1856, when it was 232 metres long.",
+            "Its southern end was bombed in May 1941 and never rebuilt. The rest became flats in 1988."
+          ],
+          "target": {
+            "lon": -2.98679,
+            "lat": 53.39765,
+            "height": 67
+          },
+          "view": {
+            "heading": 60,
+            "pitch": -20,
+            "range": 260
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Wapping_Dock"
+          ]
+        },
+        {
+          "title": "Salthouse Dock",
+          "text": [
+            "Opened in 1753, it takes its name from a saltworks that stood nearby.",
+            "Salt from Cheshire was refined in Liverpool and shipped from here."
+          ],
+          "target": {
+            "lon": -2.9898,
+            "lat": 53.4006,
+            "height": 57
+          },
+          "view": {
+            "heading": 10,
+            "pitch": -26,
+            "range": 380
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Salthouse_Dock"
+          ]
+        },
+        {
+          "title": "Royal Albert Dock",
+          "text": [
+            "Ships could unload straight into the warehouses, which held brandy, cotton, tea, silk and tobacco.",
+            "Two years after opening, in 1848, it was fitted with the world's first hydraulic cranes."
+          ],
+          "target": {
+            "lon": -2.9927,
+            "lat": 53.4002,
+            "height": 63
+          },
+          "view": {
+            "heading": 320,
+            "pitch": -28,
+            "range": 400
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Royal_Albert_Dock,_Liverpool"
+          ]
+        },
+        {
+          "title": "Canning Dock and the graving docks",
+          "text": [
+            "Canning Dock opened in 1737. Ships in the transatlantic slave trade would have used it.",
+            "The two dry docks beside it, for repairing hulls, were built by Henry Berry between 1765 and 1769."
+          ],
+          "target": {
+            "lon": -2.9932,
+            "lat": 53.4026,
+            "height": 53
+          },
+          "view": {
+            "heading": 60,
+            "pitch": -30,
+            "range": 280
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Canning_Dock"
+          ]
+        },
+        {
+          "title": "Waterloo Warehouse",
+          "text": [
+            "George Fosbery Lyster designed this six-storey warehouse beside the East Waterloo Dock in 1867.",
+            "It was built to store grain, and is now flats."
+          ],
+          "target": {
+            "lon": -2.99993,
+            "lat": 53.414,
+            "height": 72
+          },
+          "view": {
+            "heading": 80,
+            "pitch": -18,
+            "range": 320
+          },
+          "sources": [
+            "https://historicengland.org.uk/listing/the-list/list-entry/1062576",
+            "https://en.wikipedia.org/wiki/Waterloo_Dock,_Liverpool"
+          ]
+        },
+        {
+          "title": "Stanley Dock",
+          "text": [
+            "Opened on 4 August 1848, this is the only dock in Liverpool that was dug inland.",
+            "Locks at its far end lead up to the Leeds and Liverpool Canal.",
+            "The warehouse on the north side is now a hotel."
+          ],
+          "target": {
+            "lon": -2.9988,
+            "lat": 53.4216,
+            "height": 67
+          },
+          "view": {
+            "heading": 90,
+            "pitch": -22,
+            "range": 420
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Stanley_Dock",
+            "https://historicengland.org.uk/listing/the-list/list-entry/1359841"
+          ]
+        },
+        {
+          "title": "Tobacco Warehouse",
+          "text": [
+            "Finished in 1901, it is said to be the largest brick warehouse in the world.",
+            "It took about 27 million bricks, 30,000 panes of glass and 8,000 tons of steel."
+          ],
+          "target": {
+            "lon": -2.9989,
+            "lat": 53.42104,
+            "height": 77
+          },
+          "view": {
+            "heading": 20,
+            "pitch": -16,
+            "range": 320
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Stanley_Dock_Tobacco_Warehouse"
+          ]
+        },
+        {
+          "title": "Victoria Tower",
+          "text": [
+            "Sailors set their clocks by this tower, which Jesse Hartley completed in 1848. It was known as the docker's clock.",
+            "A bell in the tower warned of fog, storms and the turn of the tide."
+          ],
+          "target": {
+            "lon": -3.00495,
+            "lat": 53.42153,
+            "height": 72
+          },
+          "view": {
+            "heading": 70,
+            "pitch": -12,
+            "range": 170
+          },
+          "hour": 19,
+          "sources": [
+            "https://en.wikipedia.org/wiki/Victoria_Tower,_Liverpool"
+          ]
+        },
+        {
+          "title": "Bramley-Moore Dock",
+          "text": [
+            "The dock opened in 1848. It was filled with sand from the Mersey to make the ground for Everton's new stadium.",
+            "The stadium, still being built when the 3D model was made, holds about 52,900 people and opened in 2025."
+          ],
+          "target": {
+            "lon": -3.0028,
+            "lat": 53.4251,
+            "height": 64
+          },
+          "view": {
+            "heading": 40,
+            "pitch": -26,
+            "range": 520
+          },
+          "hour": 20,
+          "sources": [
+            "https://en.wikipedia.org/wiki/Bramley-Moore_Dock"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parks",
+      "title": "The great parks",
+      "icon": "🌳",
+      "blurb": "Liverpool's Victorian ribbon of parks, and what came after.",
+      "tiles": [
+        "ne",
+        "se"
+      ],
+      "day": 165,
+      "hour": 13,
+      "weather": "sunny",
+      "stops": [
+        {
+          "title": "Everton Park",
+          "text": [
+            "The round lock-up from 1787, a cell for drunks and petty criminals, is on Everton Football Club's badge.",
+            "The park around it was laid out between 1984 and 1989, after the houses on the hill were cleared."
+          ],
+          "target": {
+            "lon": -2.96995,
+            "lat": 53.41744,
+            "height": 104
+          },
+          "view": {
+            "heading": 250,
+            "pitch": -25,
+            "range": 110
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Everton_Lock-Up",
+            "https://en.wikipedia.org/wiki/Everton_Park,_Liverpool"
+          ]
+        },
+        {
+          "title": "Stanley Park",
+          "text": [
+            "Edward Kemp designed this park, which opened on 14 May 1870.",
+            "It separates the historic homes of Liverpool and Everton football clubs. Everton first played here, in 1879."
+          ],
+          "target": {
+            "lon": -2.96316,
+            "lat": 53.4352,
+            "height": 102
+          },
+          "view": {
+            "heading": 20,
+            "pitch": -28,
+            "range": 480
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Stanley_Park,_Liverpool"
+          ]
+        },
+        {
+          "title": "Isla Gladstone Conservatory",
+          "text": [
+            "This glasshouse of 1899 was made by Mackenzie and Moncur of Edinburgh.",
+            "It is a Grade II listed building, and has been restored."
+          ],
+          "target": {
+            "lon": -2.96703,
+            "lat": 53.43367,
+            "height": 108
+          },
+          "view": {
+            "heading": 330,
+            "pitch": -24,
+            "range": 150
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Stanley_Park,_Liverpool"
+          ]
+        },
+        {
+          "title": "Newsham Park",
+          "text": [
+            "Opened in 1868, this was the first park that Edward Kemp designed on his own.",
+            "Housing plots around the edge were sold to pay for it, so Victorian villas still line the park."
+          ],
+          "target": {
+            "lon": -2.93894,
+            "lat": 53.41871,
+            "height": 102
+          },
+          "view": {
+            "heading": 20,
+            "pitch": -28,
+            "range": 520
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Newsham_Park"
+          ]
+        },
+        {
+          "title": "The Calder Stones",
+          "text": [
+            "Calderstones Park is named after six carved stones, once part of a Neolithic tomb.",
+            "They are about 4,800 years old, which makes them Liverpool's earliest monument."
+          ],
+          "target": {
+            "lon": -2.89745,
+            "lat": 53.38209,
+            "height": 110
+          },
+          "view": {
+            "heading": 120,
+            "pitch": -32,
+            "range": 240
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/The_Calderstones",
+            "https://archaeology.co.uk/articles/features/conserving-the-calder-stones.htm"
+          ]
+        },
+        {
+          "title": "Sefton Park",
+          "text": [
+            "Prince Arthur opened the park on 20 May 1872. At 95 hectares, it is the largest in the city.",
+            "The French designer Édouard André won an international competition to lay it out, with Lewis Hornblower of Liverpool."
+          ],
+          "target": {
+            "lon": -2.9375,
+            "lat": 53.3795,
+            "height": 73
+          },
+          "view": {
+            "heading": 30,
+            "pitch": -28,
+            "range": 620
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Sefton_Park"
+          ]
+        },
+        {
+          "title": "Sefton Park Palm House",
+          "text": [
+            "Henry Yates Thompson paid for this eight-sided glasshouse, which opened in 1896.",
+            "Statues of explorers, gardeners and scientists stand at its corners."
+          ],
+          "target": {
+            "lon": -2.93526,
+            "lat": 53.3813,
+            "height": 91
+          },
+          "view": {
+            "heading": 330,
+            "pitch": -20,
+            "range": 120
+          },
+          "sources": [
+            "https://historicengland.org.uk/services-skills/education/educational-images/palm-house-sefton-park-liverpool-9027",
+            "https://palmhouse.org.uk/history/"
+          ]
+        },
+        {
+          "title": "Princes Park",
+          "text": [
+            "Joseph Paxton and James Pennethorne designed this park, which opened in 1842.",
+            "Paxton went on to use its lake and winding carriage drive as the pattern for Birkenhead Park."
+          ],
+          "target": {
+            "lon": -2.95405,
+            "lat": 53.38657,
+            "height": 98
+          },
+          "view": {
+            "heading": 330,
+            "pitch": -28,
+            "range": 480
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Prince%27s_Park,_Liverpool"
+          ]
+        },
+        {
+          "title": "Festival Gardens",
+          "text": [
+            "The International Garden Festival filled this riverside from May to October 1984. It was the first held in Britain.",
+            "The gardens reopened in 2012, with the Chinese and Japanese gardens restored."
+          ],
+          "target": {
+            "lon": -2.95426,
+            "lat": 53.37229,
+            "height": 71
+          },
+          "view": {
+            "heading": 60,
+            "pitch": -28,
+            "range": 420
+          },
+          "hour": 18,
+          "sources": [
+            "https://en.wikipedia.org/wiki/International_Garden_Festival"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "university",
+      "title": "University of Liverpool",
+      "icon": "🎓",
+      "blurb": "The original red brick university, from 1892 to today.",
+      "tiles": [
+        "ne"
+      ],
+      "day": 165,
+      "hour": 12,
+      "weather": "sunny",
+      "stops": [
+        {
+          "title": "Victoria Building",
+          "text": [
+            "Alfred Waterhouse's building of 1892 was the first built for the university college.",
+            "It inspired the phrase \"red brick university\". Since 2008 it has been the Victoria Gallery and Museum."
+          ],
+          "target": {
+            "lon": -2.96665,
+            "lat": 53.40612,
+            "height": 120
+          },
+          "view": {
+            "heading": 350,
+            "pitch": -14,
+            "range": 170
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Victoria_Building,_University_of_Liverpool"
+          ]
+        },
+        {
+          "title": "Harold Cohen Library",
+          "text": [
+            "Harold Cohen, chairman of Lewis's department store, gave £100,000 for this library. It opened in May 1938.",
+            "Over the entrance is a stone figure called Learning, by Eric Kennington."
+          ],
+          "target": {
+            "lon": -2.96564,
+            "lat": 53.40675,
+            "height": 111
+          },
+          "view": {
+            "heading": 80,
+            "pitch": -28,
+            "range": 150
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Harold_Cohen_Library,_University_of_Liverpool"
+          ]
+        },
+        {
+          "title": "The old Royal Infirmary",
+          "text": [
+            "Also by Waterhouse, this hospital opened in 1889 and closed in 1978.",
+            "The university took it over in 1995."
+          ],
+          "target": {
+            "lon": -2.96787,
+            "lat": 53.40844,
+            "height": 108
+          },
+          "view": {
+            "heading": 20,
+            "pitch": -28,
+            "range": 230
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Liverpool_Royal_Infirmary"
+          ]
+        },
+        {
+          "title": "Digital Innovation Facility",
+          "text": [
+            "This £12.7 million centre is for research in computer science, robotics and artificial intelligence.",
+            "One of its labs recreates extreme conditions to test robots."
+          ],
+          "target": {
+            "lon": -2.96826,
+            "lat": 53.40716,
+            "height": 107
+          },
+          "view": {
+            "heading": 0,
+            "pitch": -30,
+            "range": 190
+          },
+          "sources": [
+            "https://www.liverpool.ac.uk/digital-innovation/",
+            "https://www.liverpool.ac.uk/research/innovation-assets/digital-innovation-facility"
+          ]
+        },
+        {
+          "title": "Liverpool Guild of Students",
+          "text": [
+            "Charles Reilly, the university's professor of architecture, designed the students' union.",
+            "The men's wing opened in 1911, and the women's wing and the hall between them in 1913."
+          ],
+          "target": {
+            "lon": -2.96607,
+            "lat": 53.40524,
+            "height": 109
+          },
+          "view": {
+            "heading": 200,
+            "pitch": -30,
+            "range": 180
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Liverpool_Guild_of_Students",
+            "https://universityofliverpoolstudentlife.omeka.net/exhibits/show/guild/studentsunionbuilding"
+          ]
+        },
+        {
+          "title": "Materials Innovation Factory",
+          "text": [
+            "This £81 million laboratory opened in October 2018.",
+            "Researchers from the university and from Unilever work here side by side."
+          ],
+          "target": {
+            "lon": -2.96277,
+            "lat": 53.40405,
+            "height": 109
+          },
+          "view": {
+            "heading": 30,
+            "pitch": -28,
+            "range": 190
+          },
+          "sources": [
+            "https://news.liverpool.ac.uk/2018/10/05/materials-innovation-factory-to-be-officially-opened-by-the-president-of-the-royal-society/"
+          ]
+        },
+        {
+          "title": "Abercromby Square",
+          "text": [
+            "Terraces filled three sides of the square by 1830. John Foster Senior drew up the plan in 1800.",
+            "The little domed building in the garden was designed in 1822, to store gardening tools."
+          ],
+          "target": {
+            "lon": -2.96499,
+            "lat": 53.40275,
+            "height": 103
+          },
+          "view": {
+            "heading": 150,
+            "pitch": -32,
+            "range": 260
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Abercromby_Square"
+          ]
+        },
+        {
+          "title": "Sydney Jones Library",
+          "text": [
+            "Basil Spence's practice designed this library, which opened on 24 May 1977.",
+            "Lord Briggs, the historian, performed the opening."
+          ],
+          "target": {
+            "lon": -2.96378,
+            "lat": 53.4025,
+            "height": 107
+          },
+          "view": {
+            "heading": 100,
+            "pitch": -30,
+            "range": 170
+          },
+          "hour": 18,
+          "sources": [
+            "https://sca-archives.liverpool.ac.uk/Record/110933"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wirral",
+      "title": "The Wirral shore",
+      "icon": "⛴️",
+      "blurb": "Down the far bank of the Mersey, from Port Sunlight to the lighthouse at New Brighton.",
+      "tiles": [
+        "nw",
+        "sw"
+      ],
+      "day": 165,
+      "hour": 14,
+      "weather": "sunny",
+      "stops": [
+        {
+          "title": "Port Sunlight",
+          "text": [
+            "William Lever began this village in 1888 for the workers at his soap factory. It is named after Sunlight soap.",
+            "The Lady Lever Art Gallery in the middle opened in 1922, to show his collection."
+          ],
+          "target": {
+            "lon": -2.99931,
+            "lat": 53.35577,
+            "height": 71
+          },
+          "view": {
+            "heading": 20,
+            "pitch": -24,
+            "range": 300
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Port_Sunlight",
+            "https://en.wikipedia.org/wiki/Lady_Lever_Art_Gallery"
+          ]
+        },
+        {
+          "title": "Cammell Laird",
+          "text": [
+            "More than 1,100 vessels were launched from these slipways between 1829 and 1947.",
+            "The polar research ship RRS Sir David Attenborough was built here, in the yard that won the contract in 2015."
+          ],
+          "target": {
+            "lon": -3.00997,
+            "lat": 53.38559,
+            "height": 66
+          },
+          "view": {
+            "heading": 250,
+            "pitch": -24,
+            "range": 620
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Cammell_Laird"
+          ]
+        },
+        {
+          "title": "Birkenhead Priory",
+          "text": [
+            "Founded in about 1150, this is the oldest standing building on Merseyside.",
+            "In 1318 its monks were given the right to run a ferry across the Mersey."
+          ],
+          "target": {
+            "lon": -3.0116,
+            "lat": 53.3896,
+            "height": 75
+          },
+          "view": {
+            "heading": 230,
+            "pitch": -28,
+            "range": 190
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Birkenhead_Priory"
+          ]
+        },
+        {
+          "title": "Hamilton Square",
+          "text": [
+            "James Gillespie Graham of Edinburgh designed the square for the shipbuilder William Laird.",
+            "The town hall opened in 1887. Its clock tower is 61 metres high."
+          ],
+          "target": {
+            "lon": -3.01439,
+            "lat": 53.39323,
+            "height": 90
+          },
+          "view": {
+            "heading": 280,
+            "pitch": -18,
+            "range": 260
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Hamilton_Square",
+            "https://en.wikipedia.org/wiki/Birkenhead_Town_Hall"
+          ]
+        },
+        {
+          "title": "Birkenhead Park",
+          "text": [
+            "Joseph Paxton's park opened on 5 April 1847. This is its Grand Entrance, by Lewis Hornblower.",
+            "Frederick Law Olmsted visited in 1850, and drew on it for Central Park in New York."
+          ],
+          "target": {
+            "lon": -3.03305,
+            "lat": 53.39435,
+            "height": 65
+          },
+          "view": {
+            "heading": 240,
+            "pitch": -20,
+            "range": 230
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Birkenhead_Park",
+            "https://historicengland.org.uk/listing/the-list/list-entry/1000994"
+          ]
+        },
+        {
+          "title": "Woodside",
+          "text": [
+            "Ferries have run from Woodside since the Middle Ages.",
+            "Britain's first street tramway set off from here to Birkenhead Park on 30 August 1860, pulled by horses."
+          ],
+          "target": {
+            "lon": -3.0092,
+            "lat": 53.3953,
+            "height": 62
+          },
+          "view": {
+            "heading": 255,
+            "pitch": -20,
+            "range": 330
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Woodside,_Merseyside"
+          ]
+        },
+        {
+          "title": "Seacombe Ferry Terminal",
+          "text": [
+            "Ferry passengers and buses met in this terminal, built between 1930 and 1933.",
+            "The borough surveyor, L. St G. Wilkinson, designed it, and it is now a listed building."
+          ],
+          "target": {
+            "lon": -3.0158,
+            "lat": 53.4099,
+            "height": 64
+          },
+          "view": {
+            "heading": 275,
+            "pitch": -14,
+            "range": 260
+          },
+          "sources": [
+            "https://britishlistedbuildings.co.uk/101258535-seacombe-ferry-terminal-seacombe-ward"
+          ]
+        },
+        {
+          "title": "Wallasey Town Hall",
+          "text": [
+            "King George V laid the foundation stone in 1914, but war came first: from 1916 it was a military hospital.",
+            "It opened as a town hall in 1920, with its main front to the river."
+          ],
+          "target": {
+            "lon": -3.02285,
+            "lat": 53.41592,
+            "height": 90
+          },
+          "view": {
+            "heading": 262,
+            "pitch": -12,
+            "range": 300
+          },
+          "sources": [
+            "https://en.wikipedia.org/wiki/Wallasey_Town_Hall"
+          ]
+        },
+        {
+          "title": "Fort Perch Rock",
+          "text": [
+            "Built between 1825 and 1829 to defend the Port of Liverpool, the fort once had 18 guns.",
+            "It is made of red sandstone from Runcorn, and the tide used to cut it off."
+          ],
+          "target": {
+            "lon": -3.0411,
+            "lat": 53.44256,
+            "height": 61
+          },
+          "view": {
+            "heading": 200,
+            "pitch": -20,
+            "range": 280
+          },
+          "hour": 19,
+          "sources": [
+            "https://en.wikipedia.org/wiki/Fort_Perch_Rock"
+          ]
+        },
+        {
+          "title": "New Brighton Lighthouse",
+          "text": [
+            "First lit in 1830 and shut down in October 1973, the lighthouse is 29 metres tall.",
+            "It is made of interlocking blocks of Anglesey granite, and its shape was modelled on the trunk of an oak."
+          ],
+          "target": {
+            "lon": -3.0423,
+            "lat": 53.44433,
+            "height": 65
+          },
+          "view": {
+            "heading": 300,
+            "pitch": -8,
+            "range": 150
+          },
+          "hour": 21,
+          "sources": [
+            "https://en.wikipedia.org/wiki/New_Brighton_Lighthouse"
+          ]
+        }
+      ]
+    }
+  ]
+}

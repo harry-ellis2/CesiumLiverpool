@@ -1,0 +1,22 @@
+{
+  "comment": "Building models for js/features/models.js (checked by js/features/models/geom.js validateManifest). Per model: id, name, glb (path from index.html), lon/lat of the glTF origin (Y-up, metres, origin at the base), ground = ellipsoid height of that origin (WGS84 metres, like the tiles), heading = compass bearing of the glTF +x axis, scale, footprint = [lon, lat] ring (the scan is hidden inside its convex hull grown by margin metres, above ground + cutAbove metres; or give an explicit clip ring), credit, description, view = fly-to camera {heading, pitch, range}.",
+  "models": [
+    {
+      "id": "royal-liver-building",
+      "name": "Royal Liver Building",
+      "glb": "assets/models/buildings/royal-liver-building.glb",
+      "lon": -2.9958919,
+      "lat": 53.4058267,
+      "ground": 58.7,
+      "heading": 239.75,
+      "scale": 1,
+      "margin": 1.5,
+      "cutAbove": 0.6,
+      "footprint": [[-2.9954584,53.4062343],[-2.9954163,53.4061948],[-2.9954433,53.4061858],[-2.9953801,53.4061301],[-2.9953531,53.4061409],[-2.9953079,53.4060996],[-2.995329,53.4060924],[-2.9952356,53.4060044],[-2.9952146,53.4060116],[-2.9951664,53.4059667],[-2.9952025,53.4059523],[-2.9951483,53.4058984],[-2.9951303,53.4059038],[-2.9950851,53.4058553],[-2.9951182,53.4058427],[-2.9951002,53.4058229],[-2.9953016,53.4057474],[-2.9953256,53.4057726],[-2.995978,53.4055423],[-2.9959569,53.4055154],[-2.9961583,53.4054452],[-2.9961794,53.4054668],[-2.9962215,53.4054524],[-2.9962697,53.4055009],[-2.9962516,53.4055099],[-2.9963058,53.4055656],[-2.9963599,53.4055476],[-2.9964021,53.4055871],[-2.9964291,53.4055835],[-2.9964682,53.4055853],[-2.9965043,53.405596],[-2.9965254,53.405614],[-2.9965314,53.405641],[-2.9965134,53.4056643],[-2.9964924,53.4056769],[-2.9965285,53.4057182],[-2.9964714,53.4057398],[-2.9965256,53.4057973],[-2.9965526,53.4057883],[-2.9966008,53.4058404],[-2.9965617,53.405853],[-2.9965828,53.4058746],[-2.9963904,53.4059321],[-2.9963693,53.4059142],[-2.9956899,53.4061624],[-2.9957049,53.4061768],[-2.9955246,53.4062415],[-2.9954975,53.40622]],
+      "footprintSource": "OpenStreetMap way 24611033 (ODbL)",
+      "credit": "3D model: the project's own Blender model. Footprint: © OpenStreetMap contributors.",
+      "description": "Grade I listed office tower at the Pier Head, opened in 1911 (architect Walter Aubrey Thomas). One of the first big reinforced-concrete buildings; the two Liver Birds stand 98 m above the street, one looking out to sea and one over the city.",
+      "view": { "heading": 60, "pitch": -18, "range": 260 }
+    }
+  ]
+}

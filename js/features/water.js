@@ -1304,7 +1304,7 @@ export default {
     settings.define('water.calibStill', 0);
 
     // ---- UI ----
-    const sec = ui.section('water', 'Water', { icon: '🌊', order: 40 });
+    const sec = ui.section('water', 'Water', { group: 'environment', icon: '🌊', order: 40 });
     sec.select(
       'Water',
       'water.quality',

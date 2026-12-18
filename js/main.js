@@ -2,7 +2,7 @@
 //
 // Every feature lives in js/features/<name>.js and default-exports
 //   { id: 'water', title: 'Water', async init(ctx) { ... } }
-// ctx is described in js/core/context.md. Features are loaded with dynamic
+// ctx is described in docs/ARCHITECTURE.md. Features are loaded with dynamic
 // import() one by one, so a broken feature logs an error and is skipped
 // instead of taking the whole viewer down.
 
@@ -10,8 +10,12 @@ import { settings, hasStoredPreset } from './core/settings.js';
 import { events } from './core/events.js';
 import { render } from './core/render.js';
 import { ui } from './core/ui.js';
-import { FEATURES } from './features/index.js';
+import { FEATURES, featureLabel } from './features/index.js';
 import { LIVERPOOL } from './core/geo.js';
+import { terrain } from './core/terrain.js';
+import { charts } from './core/charts.js';
+import { commands } from './core/commands.js';
+import { createSketch } from './core/sketch.js';
 
 const Cesium = window.Cesium;
 
@@ -40,6 +44,17 @@ function detectPreset() {
   }
 }
 
+/**
+ * Resolve once the browser has had a chance to paint. rAF never fires in a
+ * background tab, so don't wait more than 50 ms for it.
+ */
+function nextPaint() {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => setTimeout(resolve));
+    setTimeout(resolve, 50);
+  });
+}
+
 async function main() {
   if (!hasStoredPreset) {
     const preset = detectPreset();
@@ -48,6 +63,10 @@ async function main() {
   }
 
   ui.init();
+  // Every feature's panel section, greyed out until it loads, and a progress bar.
+  // Let the browser paint them before the (slow) viewer is created.
+  ui.loading.start(FEATURES, { steps: 1, label: 'Starting the 3D viewer…' });
+  await nextPaint();
 
   const viewer = new Cesium.Viewer('cesiumContainer', {
     terrainProvider: new Cesium.EllipsoidTerrainProvider(),
@@ -74,6 +93,7 @@ async function main() {
   viewer.scene.debugShowFramesPerSecond = false;
 
   render.init(viewer);
+  ui.loading.step();
 
   viewer.camera.setView({
     destination: Cesium.Cartesian3.fromDegrees(LIVERPOOL.lon, LIVERPOOL.lat - 0.05, 3500),
@@ -88,13 +108,21 @@ async function main() {
   // cursor (locking the camera to it); nothing here relies on that and it
   // surprises users, so turn it off.
   viewer.screenSpaceEventHandler.removeInputAction(Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
+  // Cesium reports a Shift+click or Ctrl+click only to an action registered
+  // with that modifier, so register all three. Listeners get the modifier as a
+  // third argument, { shift, ctrl } (both false for a plain click); most ignore
+  // it and treat every click alike.
   const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
-  handler.setInputAction((click) => {
+  const onClick = (mods) => (click) => {
     if (ctx.tool.active) return;
     const picked = viewer.scene.pick(click.position);
-    events.emit('pick', picked, click.position);
+    events.emit('pick', picked, click.position, mods);
     if (!Cesium.defined(picked)) ui.hideInfo();
-  }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+  };
+  const KEY = Cesium.KeyboardEventModifier;
+  handler.setInputAction(onClick({ shift: false, ctrl: false }), Cesium.ScreenSpaceEventType.LEFT_CLICK);
+  handler.setInputAction(onClick({ shift: true, ctrl: false }), Cesium.ScreenSpaceEventType.LEFT_CLICK, KEY.SHIFT);
+  handler.setInputAction(onClick({ shift: false, ctrl: true }), Cesium.ScreenSpaceEventType.LEFT_CLICK, KEY.CTRL);
 
   const ctx = {
     /**
@@ -166,6 +194,12 @@ async function main() {
     events,
     render,
     ui,
+    /** City surface model: await ctx.terrain.load() (js/core/terrain.js). */
+    terrain,
+    /** SVG charts (js/core/charts.js). */
+    charts,
+    /** Actions for the command palette and shortcuts (js/core/commands.js). */
+    commands,
     /** Loaded Liverpool 3D tilesets (kept up to date by the tilesets feature). */
     tilesets: [],
     /**
@@ -188,21 +222,28 @@ async function main() {
       },
     },
   };
+  /** Click-on-the-map input: points, lines, polygons, circles (js/core/sketch.js). */
+  ctx.sketch = createSketch(ctx);
   window.app = ctx; // handy for debugging in the browser console
 
   const failed = [];
-  for (const { id, path } of FEATURES) {
+  for (const [i, entry] of FEATURES.entries()) {
+    const { id, path } = entry;
     ui.status(`Loading ${id}…`);
+    ui.loading.feature(featureLabel(entry), i, FEATURES.length);
     try {
       const mod = await import(path);
       const feature = mod.default;
       if (!feature || typeof feature.init !== 'function') throw new Error('module has no default { init }');
       await feature.init(ctx);
+      ui.loading.loaded(entry);
     } catch (err) {
       failed.push(id);
+      ui.loading.failedOne(entry, err);
       console.error(`[feature:${id}] failed to initialise`, err);
     }
   }
+  ui.loading.finish();
 
   if (failed.length) {
     ui.status(`Ready (some features failed: ${failed.join(', ')})`);

@@ -747,7 +747,7 @@ export default {
     settings.define('lighting.grain', false, P(false, false, false, true));
 
     // ---- UI ----
-    const sec = ui.section('lighting', 'Time & Lighting', { icon: '☀️', order: 30 });
+    const sec = ui.section('lighting', 'Time & Lighting', { group: 'environment', icon: '☀️', order: 30 });
     sec.select('Time', 'lighting.mode', [
       { value: 'live', label: 'Live (real clock)' },
       { value: 'custom', label: 'Custom' },

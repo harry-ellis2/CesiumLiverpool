@@ -1639,7 +1639,7 @@ export default {
     document.addEventListener('visibilitychange', () => reconcile());
 
     // ---- UI ----
-    const sec = ui.section('live', 'Live Transport', { icon: '🛰️', order: 58 });
+    const sec = ui.section('live', 'Live Transport', { group: 'travel', icon: '🛰️', order: 58 });
     sec.note('Live buses, trains, aircraft, ships and road traffic from the MetaLiverpool backends. Click a vehicle for details.');
     const ENV_HINTS = {
       transport: 'Needs <code>META_LIVERPOOL_API_URL</code> (or <code>LIVE_TRANSPORT_URL</code>) in .env',

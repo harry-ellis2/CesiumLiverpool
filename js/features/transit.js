@@ -701,7 +701,7 @@ export default {
     }
 
     // ---- UI ----
-    const sec = ui.section('transit', 'Public Transport Network', { icon: '🚆', order: 59 });
+    const sec = ui.section('transit', 'Public Transport Network', { group: 'travel', icon: '🚆', order: 59 });
     sec.note('Rail lines, stations and bus routes (OpenStreetMap, or the MetaLiverpool API when configured). Click a line, route or station for details.');
     sec.heading('Rail');
     sec.toggle('Rail lines', 'transit.rail', { cost: 'low', hint: 'Merseyrail Northern and Wirral lines, the City Line and other rail, draped on the city' });

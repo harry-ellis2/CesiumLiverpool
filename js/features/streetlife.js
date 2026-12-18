@@ -343,7 +343,7 @@ export default {
     settings.define('streetlife.peopleCount', 50, { presets: { low: 10, medium: 25, high: 50, ultra: 150 } });
 
     // ---- UI ----
-    const sec = ui.section('streetlife', 'Street life', { icon: '🚢', order: 52 });
+    const sec = ui.section('streetlife', 'Street life', { group: 'life', icon: '🚢', order: 52 });
     sec.note('Ambient 3D models around the waterfront and city centre. Only shown where the 3D City is loaded, near the camera.');
     sec.heading('On the water');
     sec.toggle('Mersey Ferries', 'streetlife.ferries', { cost: 'low', hint: 'Pier Head – Seacombe – Woodside, on a loop' });

@@ -665,7 +665,7 @@ export default {
     // Section: Places & Navigation
     // =====================================================================
 
-    const sec = ui.section('places', 'Places & Navigation', { icon: '📍', order: 20 });
+    const sec = ui.section('places', 'Places & Navigation', { group: 'explore', icon: '📍', order: 20 });
 
     // ---- search (panel) ----
     const input = el('input', {
@@ -1249,7 +1249,7 @@ export default {
     // Section: Help
     // =====================================================================
 
-    const help = ui.section('help', 'Help', { icon: '❓', order: 95 });
+    const help = ui.section('help', 'Help', { group: 'system', icon: '❓', order: 95 });
     help.body.append(
       el('div', {
         class: 'nav-help',
